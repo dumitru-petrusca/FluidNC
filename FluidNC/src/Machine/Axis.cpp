@@ -56,6 +56,7 @@ namespace Machine {
         handler.item("idle_disable", _idleDisable);
 
         handler.section("homing", _homing);
+        handler.section("mpg", _mpg);
 
         char tmp[7];
         tmp[0] = 0;
@@ -74,8 +75,12 @@ namespace Machine {
         }
     }
 
-    void Axis::init() {
-        uint32_t stepRate = uint32_t(_stepsPerMm * _maxRate / 60.0);
+    double Axis::maxStepRate() const {
+        return _stepsPerMm * _maxRate / 60.0;
+    }
+
+    void Axis::init(uint32_t isrRate) {
+        auto stepRate = maxStepRate();
         auto     maxRate  = Stepping::maxPulsesPerSec();
         if (stepRate > maxRate) {
             log_config_error("Axis " << Axes::axisName(_axis) << " stepping rate " << stepRate
@@ -119,6 +124,10 @@ namespace Machine {
             if (!homing_dir_supported) {
                 log_warn("  Limit switches do not support " << (direction ? "positive" : "negative") << " homing dir");
             }
+        }
+
+        if (_mpg) {
+            _mpg->init(this, isrRate);
         }
     }
 
@@ -187,6 +196,10 @@ namespace Machine {
             }
         }
         return false;
+    }
+
+    axis_t IRAM_ATTR Axis::getAxisNum() {
+        return _axis;
     }
 
     Axis::~Axis() {

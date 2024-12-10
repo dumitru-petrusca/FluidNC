@@ -251,7 +251,9 @@ int32_t Channel::setReportInterval(int32_t ms) {
     return getReportInterval();
 }
 static bool motionState() {
-    return state_is(State::Cycle) || state_is(State::Homing) || state_is(State::Jog);
+    //TODO-dp
+//    return sys.mpg_mode || state_is(State::Cycle) || state_is(State::Homing) || state_is(State::Jog);
+    return true;
 }
 
 void Channel::autoReportGCodeState() {

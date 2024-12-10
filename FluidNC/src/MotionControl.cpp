@@ -15,6 +15,7 @@
 #include "Platform.h"        // WEAK_LINK
 #include "Settings.h"        // coords
 #include "State.h"           // State
+#include "Machine/Synchro.h"  // Index
 
 #include <cmath>
 #include <vector>
@@ -119,7 +120,7 @@ bool mc_linear(float* target, plan_line_data_t* pl_data, float* position) {
     if (!pl_data->is_jog && !pl_data->limits_checked) {  // soft limits for jogs have already been dealt with
         if (config->_kinematics->invalid_line(target, pl_data)) {
             return false;
-        }
+    }
     }
     return mc_linear_no_check(target, pl_data, position);
 }
@@ -174,6 +175,35 @@ void mc_clustered_linear_move(float* target, plan_line_data_t* pl_data, float* p
 
         copyAxes(segment_start, segment_target);
     }
+}
+
+void mc_linear_synchro(float* target, plan_line_data_t* pl_data, float* position) {
+    // Finish all queued commands and empty planner buffer before starting synchronized motion
+    protocol_buffer_synchronize();
+    if (sys.abort()) {
+        return;  // Return if system reset has been issued.
+    }
+
+    config->_stepping->beginLowLatency();
+
+    // Wait for spindle to synchronize
+    config->_synchro->wait_for_index();
+    // Setup and queue synchro motion
+    mc_linear(target, pl_data, gc_state.position);
+    // Perform motion
+    protocol_send_event(&cycleStartEvent);
+    // Wait until motion completes
+    do {
+        protocol_execute_realtime();
+    } while (!sys.abort() && sys.state() != State::Idle);
+
+    config->_stepping->endLowLatency();
+
+    if (sys.abort()) {
+        return;  // Return if system reset has been issued.
+    }
+
+    protocol_execute_realtime();  // Check and execute run-time commands
 }
 
 // Execute an arc in offset mode format. position == current xyz, target == target xyz,

@@ -58,7 +58,8 @@ namespace Machine {
                 // stops right at the switch activation threshold
                 disarm();
             }
-            if (Homing::approach() || (!state_is(State::Homing) && _pHardLimits)) {
+            // Do not limit in MPG mode, the MPG does the limiting in this case.
+            if (!sys.mpg_mode() && (Homing::approach() || (!state_is(State::Homing) && _pHardLimits))) {
                 if (_pLimited != nullptr) {
                     *_pLimited = active;
                 }

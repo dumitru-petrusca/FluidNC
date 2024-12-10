@@ -332,7 +332,8 @@ namespace WebUI {
 
         _setupdone = false;
 
-        if (!networkEnabled() || !http_enable->get()) {
+        // TODO-dp W5500
+        if ((!networkEnabled() && !config->_w5500->started()) || !http_enable->get()) {
             return;
         }
 

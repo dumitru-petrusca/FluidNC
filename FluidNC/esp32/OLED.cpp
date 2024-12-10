@@ -3,6 +3,7 @@
 #include "string_util.h"
 
 #include "Machine/MachineConfig.h"
+#include "SH1106_I2C.h"
 
 // The fonts stop at '~' (126), so text is converted to ASCII before it is
 // measured or drawn: each non-ASCII UTF-8 character, or stray non-UTF-8 byte,
@@ -104,9 +105,20 @@ void OLED::init() {
         return;
     }
     log_info("OLED I2C address: " << to_hex(_address) << " width: " << _width << " height: " << _height);
-    auto display = new SSD1306_I2C(_address, _geometry, config->_i2c[_i2c_num], 400000);
-    _font10      = display->defaultFont();
-    _oled        = display;
+
+    if (_type == "SSD1306") {
+        auto display = new SSD1306_I2C(_address, _geometry, config->_i2c[_i2c_num], 400000);
+        _font10      = display->defaultFont();
+        _oled        = display;
+    } else if (_type == "SH1106") {
+        auto display = new SH1106_I2C(_address, _geometry, config->_i2c[_i2c_num], 400000);
+        _font10      = display->defaultFont();
+        _oled        = display;
+    } else {
+        log_error("Unsupported OLED type");
+        _error = true;
+        return;
+    }
     _oled->init();
     _oled->setFontTableLookupFunction(asciiFontLookup);
 

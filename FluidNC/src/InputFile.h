@@ -21,6 +21,7 @@
 
 class InputFile : public FileStream {
 private:
+    std::string _active_line;  // copy of the last line read, for error reports
     Error _pending_error = Error::Ok;
     void  end_message();
 
