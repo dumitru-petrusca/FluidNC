@@ -1,0 +1,34 @@
+H100-3S2-1B
+===========
+
+Register  Function Description	  Value
+========  ====================    =====
+F000	  Parameter lock	      0
+F001	  Control Mode	          0 : keyboard
+F002	  Freq Selection	      3 : keyboard
+F003	  Main frequency          50  ??
+F004      Reference frequency     50
+F005	  Max frequency	          100
+F006      Intermediate frequency  5
+F009      Intermediate Voltage    20    - this has the largest impact
+F007	  Min frequency	          .5
+F008      Max Voltage             220
+F011      Lower frequency limit   1
+F012      Drive control mode      0 - VF, 1 - Vector, does not seem to make any difference
+F041      Carrier frequency       6 (7kHz)
+
+Motor
+===========
+F140      Rated power of motor        1.5 kW
+F141      Rated voltage of motor      220
+F142      Rated current of motor      7
+F143      Number of motor poles       4
+F144      Motor RPM                   1700
+
+F146      Motor no-load current
+F192      Motor oscillation compensation factor
+
+Torque
+===========
+F010      Low frequency torque             5           - set
+F145      Automatic torque compensation    5
