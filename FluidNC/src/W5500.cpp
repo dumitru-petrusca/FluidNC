@@ -8,6 +8,7 @@
 #include "Report.h"
 #include "Driver/sdspi.h"
 #include <ETH.h>
+#include <WiFi.h>
 #include "driver/spi_master.h"
 
 void W5500::afterParse() {}
@@ -49,8 +50,6 @@ void W5500::init() {
 esp_err_t W5500::setupW5500() {
     WiFi.begin();
 
-    tcpip_adapter_set_default_eth_handlers();
-
     // Initialize TCP/IP network interface
     RETURN_IF_ERROR(esp_netif_init());
     esp_netif_config_t cfg       = ESP_NETIF_DEFAULT_ETH();
@@ -68,17 +67,14 @@ esp_err_t W5500::setupW5500() {
         .clock_speed_hz = 12 * 1000 * 1000,
         .spics_io_num = _cs.getNative(Pin::Capabilities::Output | Pin::Capabilities::Native), // SCS
         .queue_size = 20};
-    spi_device_handle_t spi_handle = NULL;
-    RETURN_IF_ERROR(spi_bus_add_device(VSPI_HOST, &devcfg, &spi_handle));
-
-    // W5500 ethernet driver uses spi driver 
-    eth_w5500_config_t w5500_config = ETH_W5500_DEFAULT_CONFIG(spi_handle);
+    // Since IDF 5 the W5500 driver adds the SPI device to the bus itself
+    eth_w5500_config_t w5500_config = ETH_W5500_DEFAULT_CONFIG(VSPI_HOST, &devcfg);
     w5500_config.int_gpio_num       = _interrupt.getNative(Pin::Capabilities::Input | Pin::Capabilities::Native);  // INT
     eth_mac_config_t mac_config = ETH_MAC_DEFAULT_CONFIG();
     eth_mac = esp_eth_mac_new_w5500(&w5500_config, &mac_config);
     if (eth_mac == NULL) {
         log_e("esp_eth_mac_new_w5500 failed");
-        return false;
+        return ESP_FAIL;
     }
 
     eth_phy_config_t phy_config = ETH_PHY_DEFAULT_CONFIG();
@@ -86,7 +82,7 @@ esp_err_t W5500::setupW5500() {
     eth_phy = esp_eth_phy_new_w5500(&phy_config);
     if (eth_phy == NULL) {
         log_e("esp_eth_phy_new_w5500 failed");
-        return false;
+        return ESP_FAIL;
     }
 
     esp_eth_config_t eth_config = ETH_DEFAULT_CONFIG(eth_mac, eth_phy);

@@ -234,7 +234,7 @@ void report_gcode_modes(Channel& channel) {
             msg += "G3";
             break;
         case Motion::LinearSynchro:
-            msg << "G32";
+            msg += "G32";
             break;
         case Motion::ProbeToward:
             msg += "G38.2";

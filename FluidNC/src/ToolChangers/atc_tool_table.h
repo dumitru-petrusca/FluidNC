@@ -49,7 +49,7 @@ namespace ATCs {
         void        set_tool(int number, char* value);
         std::string tool_string(int number);
         void        probe_notification() override;
-        bool        tool_change(tool_t value, bool pre_select, bool set_tool) override;
+        bool        tool_change(tool_t value, bool pre_select, bool set_tool, Channel* channel) override;
         void        validate() override {}
         void        group(Configuration::HandlerBase& handler) override {}
     };

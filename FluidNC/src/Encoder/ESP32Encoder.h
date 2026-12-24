@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include "Driver/fluidnc_gpio.h"
+#include <driver/gpio.h>
 #include <driver/pcnt.h>
 
 #define MAX_ESP32_ENCODERS PCNT_UNIT_MAX

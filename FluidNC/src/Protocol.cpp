@@ -485,7 +485,7 @@ void enter_mpg_mode() {
         const auto period        = static_cast<uint64_t>(Stepping::fStepperTimer / float(max_step_rate));
         Axes::reset_mpgs();
         protocol_cancel_disable_steppers();
-        Axes::set_disable(false);
+        Axes::set_disable(false, false);
         sys.set_mpg_mode(true);
         Stepping::startTimer();
         Stepping::setTimerPeriod(period);

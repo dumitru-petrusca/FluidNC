@@ -3,6 +3,9 @@
 #include <soc/pcnt_struct.h>
 #include "esp_log.h"
 #include "esp_ipc.h"
+#include <freertos/FreeRTOS.h>  // portMUX_TYPE, portENTER_CRITICAL_SAFE
+#include <esp_bit_defs.h>       // BIT
+#include <esp_rom_gpio.h>        // esp_rom_gpio_pad_select_gpio
 
 static const char*  TAG_ENCODER = "ESP32Encoder";
 static portMUX_TYPE spinlock    = portMUX_INITIALIZER_UNLOCKED;
@@ -43,8 +46,8 @@ ESP32Encoder::ESP32Encoder(gpio_num_t a_pin, gpio_num_t b_pin, enum EncoderType 
     this->unit = (pcnt_unit_t)index;
 
     //Set up the IO state of the pins
-    gpio_pad_select_gpio(a_pin);
-    gpio_pad_select_gpio(b_pin);
+    esp_rom_gpio_pad_select_gpio(a_pin);
+    esp_rom_gpio_pad_select_gpio(b_pin);
     gpio_set_direction(a_pin, GPIO_MODE_INPUT);
     gpio_set_direction(b_pin, GPIO_MODE_INPUT);
 

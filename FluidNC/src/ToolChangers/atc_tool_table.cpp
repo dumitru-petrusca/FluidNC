@@ -5,7 +5,6 @@
 #include "../Machine/MachineConfig.h"
 #include "Settings.h"
 #include <cstdio>
-#include <iostream>
 #include <nvs.h>
 
 /*
@@ -74,7 +73,7 @@ namespace ATCs {
 
     void ToolTable_ATC::probe_notification() {}
 
-    bool ToolTable_ATC::tool_change(tool_t new_tool, bool pre_select, bool set_tool) {
+    bool ToolTable_ATC::tool_change(tool_t new_tool, bool pre_select, bool set_tool, Channel* channel) {
         bool spindle_was_on = false;  // used to restore the spindle state
         bool inch_mode      = false;  // allows use to restore inch mode if req'd
 
@@ -88,8 +87,7 @@ namespace ATCs {
             if (new_tool == 0) {
                 reset();  // clear TLO
             }
-            _macro.run(nullptr);
-            return true;
+            return _macro.run(channel, true);
         }
 
         inch_mode = (gc_state.modal.units == Units::Inches);
@@ -119,8 +117,7 @@ namespace ATCs {
                 _macro.addf("G20");
             }
             _prev_tool = new_tool;
-            _macro.run(nullptr);
-            return true;
+            return _macro.run(channel, true);
         } catch (...) { log_info("Exception caught"); }
 
         return false;
@@ -157,14 +154,14 @@ namespace ATCs {
     }
 
     Error ToolsCommand::action(const char* value, AuthenticationLevel auth_level, Channel& response) {
-        std::ostringstream msg;
+        std::string msg;
         for (int number = 1; number < MAX_TOOLS; ++number) {
             if (number != 1) {
-                msg << ";";
+                msg += ";";
             }
-            msg << _atc->tool_string(number);
+            msg += _atc->tool_string(number);
         }
-        log_stream(response, "[TOOLS:" << msg.str() << "]");
+        log_stream(response, "[TOOLS:" << msg << "]");
         return Error::Ok;
     }
 
