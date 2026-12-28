@@ -10,6 +10,11 @@
 #include <ETH.h>
 #include <WiFi.h>
 #include "driver/spi_master.h"
+#include "esp_event.h"
+#include "lwip/sockets.h"
+#include <unistd.h>
+#include <cstdio>
+#include <cstring>
 
 void W5500::afterParse() {}
 
@@ -37,7 +42,8 @@ void W5500::init() {
     }
     
     log_info("W5500 cs:" << _cs.name() << " interrupt:" << _interrupt.name() << 
-                  " ip:" << _ip << " gateway:" << _gateway << " netmask:" << _netmask);
+                  " ip:" << _ip << " gateway:" << _gateway << " netmask:" << _netmask <<
+                  (_wolMac.empty() ? "" : " wol_mac:") << _wolMac);
     _cs.setAttr(Pin::Attr::Output);
     _interrupt.setAttr(Pin::Attr::Input);
      
@@ -102,10 +108,96 @@ esp_err_t W5500::setupW5500() {
     RETURN_IF_ERROR(esp_netif_dhcpc_stop(eth_netif));  // Stop DHCP client
     RETURN_IF_ERROR(esp_netif_set_ip_info(eth_netif, &ip_info));
 
+    if (!_wolMac.empty()) {
+        // Wake the PC once the link first comes up after boot (FluidNC powers up with the machine)
+        RETURN_IF_ERROR(esp_event_handler_register(ETH_EVENT, ETHERNET_EVENT_CONNECTED, &W5500::onEthConnected, this));
+    }
+
     // Start Ethernet driver state machine 
     RETURN_IF_ERROR(esp_eth_start(eth_handle));
 
     return ESP_OK;
+}
+
+void W5500::onEthConnected(void* arg, const char* base, int32_t id, void* data) {
+    auto self = static_cast<W5500*>(arg);
+    if (self->_wolBootSent) {
+        return;
+    }
+    self->_wolBootSent = true;
+    xTaskCreate(&W5500::wolBootTask, "wol", 3072, self, 1, nullptr);
+}
+
+void W5500::wolBootTask(void* arg) {
+    auto self = static_cast<W5500*>(arg);
+    // the netif comes up with the link; give it and the PC's NIC a moment, then repeat in case one is missed
+    vTaskDelay(pdMS_TO_TICKS(1500));
+    for (int i = 0; i < 3; i++) {
+        self->sendWakeOnLan();
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+    vTaskDelete(nullptr);
+}
+
+bool W5500::parseWolMac(uint8_t mac[6]) {
+    unsigned int b[6];
+    char         sep[5];
+    if (sscanf(_wolMac.c_str(), "%2x%c%2x%c%2x%c%2x%c%2x%c%2x", &b[0], &sep[0], &b[1], &sep[1], &b[2], &sep[2], &b[3], &sep[3], &b[4],
+               &sep[4], &b[5]) != 11) {
+        return false;
+    }
+    for (int i = 0; i < 5; i++) {
+        if (sep[i] != ':' && sep[i] != '-') {
+            return false;
+        }
+    }
+    for (int i = 0; i < 6; i++) {
+        mac[i] = uint8_t(b[i]);
+    }
+    return true;
+}
+
+Error W5500::sendWakeOnLan() {
+    uint8_t mac[6];
+    if (_wolMac.empty() || !parseWolMac(mac)) {
+        log_error("W5500 wol_mac must be set as AA:BB:CC:DD:EE:FF");
+        return Error::InvalidValue;
+    }
+    if (!started()) {
+        log_error("W5500 is not running");
+        return Error::AnotherInterfaceBusy;
+    }
+    // magic packet: 6 x 0xFF, then the MAC 16 times
+    uint8_t packet[102];
+    memset(packet, 0xFF, 6);
+    for (int i = 0; i < 16; i++) {
+        memcpy(packet + 6 + i * 6, mac, 6);
+    }
+
+    // subnet broadcast (e.g. 192.168.2.255) so it leaves through the Ethernet interface without ARP
+    uint32_t    ip       = esp_ip4addr_aton(_ip.c_str());
+    uint32_t    netmask  = esp_ip4addr_aton(_netmask.c_str());
+    sockaddr_in to       = {};
+    to.sin_family        = AF_INET;
+    to.sin_port          = htons(9);
+    to.sin_addr.s_addr   = (ip & netmask) | ~netmask;
+
+    int sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    if (sock < 0) {
+        log_error("Wake-on-LAN: no socket");
+        return Error::MessageFailed;
+    }
+    int yes = 1;
+    setsockopt(sock, SOL_SOCKET, SO_BROADCAST, &yes, sizeof(yes));
+    int sent = sendto(sock, packet, sizeof(packet), 0, reinterpret_cast<sockaddr*>(&to), sizeof(to));
+    int err  = errno;
+    close(sock);
+    if (sent != int(sizeof(packet))) {
+        log_error("Wake-on-LAN send failed: " << err);
+        return Error::MessageFailed;
+    }
+    log_info("Wake-on-LAN sent to " << _wolMac);
+    return Error::Ok;
 }
 
 bool W5500::started() {

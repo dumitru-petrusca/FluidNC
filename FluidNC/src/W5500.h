@@ -21,6 +21,8 @@ public:
     std::string _ip;
     std::string _gateway;
     std::string _netmask;
+    /** MAC address of the PC to wake (Wake-on-LAN) once the link first comes up after boot; empty = off. */
+    std::string _wolMac;
     esp_err_t _err = ESP_ERR_INVALID_STATE;
    
     W5500() {};
@@ -31,16 +33,25 @@ public:
     void init();
     bool started();
 
+    /** Broadcasts a Wake-on-LAN magic packet for `wol_mac` on the Ethernet subnet. */
+    Error sendWakeOnLan();
+
     void group(Configuration::HandlerBase& handler) override {
        handler.item("cs_pin", _cs);
        handler.item("interrupt_pin", _interrupt);
        handler.item("ip", _ip);
        handler.item("gateway", _gateway);
        handler.item("netmask", _netmask);
+       handler.item("wol_mac", _wolMac);
     }
 
     void afterParse() override;
 
 private:
     esp_err_t setupW5500();
+    bool      parseWolMac(uint8_t mac[6]);
+    bool      _wolBootSent = false;  // send at most once per boot: a sleeping PC re-negotiating the link must not wake itself
+    // base is an esp_event_base_t (const char*); spelled out to keep esp_event.h out of this header
+    static void onEthConnected(void* arg, const char* base, int32_t id, void* data);
+    static void wolBootTask(void* arg);
 };

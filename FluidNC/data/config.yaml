@@ -91,6 +91,7 @@ w5500:
  ip: 192.168.2.2
  gateway: 192.168.2.1
  netmask: 255.255.255.0
+ # wol_mac: AA:BB:CC:DD:EE:FF   # PC's Ethernet MAC (getmac): wake it at boot; $WOL sends it on demand
 
 axes:
 

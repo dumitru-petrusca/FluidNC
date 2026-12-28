@@ -1078,6 +1078,15 @@ static Error sendAlarm(const char* value, AuthenticationLevel auth_level, Channe
     return Error::Ok;
 }
 
+// $WOL: broadcasts a Wake-on-LAN packet to the PC set as w5500/wol_mac.
+static Error sendWakeOnLan(const char* value, AuthenticationLevel auth_level, Channel& out) {
+    if (config->_w5500 == nullptr) {
+        log_error("No w5500 section in the config");
+        return Error::InvalidStatement;
+    }
+    return config->_w5500->sendWakeOnLan();
+}
+
 static Error showHeap(const char* value, AuthenticationLevel auth_level, Channel& out) {
     if (size_t maxBlock = platform_max_free_block()) {
         log_info("Heap free: " << xPortGetFreeHeapSize() << " min: " << heapLowWater << " max block: " << (unsigned)maxBlock
@@ -1106,6 +1115,8 @@ void make_user_commands() {
     new UserCommand("G+", "GPIO/On", writeGPIOOn, anyState);
     new UserCommand("G-", "GPIO/Off", writeGPIOOff, anyState);
     new ReportCommand("GR", "GPIO/Read", readGPIO, anyState);
+
+    new UserCommand("WOL", "Network/WakeOnLan", sendWakeOnLan, anyState);
 
     new ReportCommand("CI", "Channel/Info", showChannelInfo, anyState);
     new ReportCommand("CD", "Config/Dump", dump_config, anyState);
