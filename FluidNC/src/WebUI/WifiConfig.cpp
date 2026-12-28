@@ -383,6 +383,10 @@ namespace WebUI {
 #else
             s << "no";
 #endif
+            // the chip variant (e.g. esp32, esp32s3), so clients can tell which config sections exist
+#ifdef CONFIG_IDF_TARGET
+            s << " # chip:" << CONFIG_IDF_TARGET;
+#endif
             s << " # webcommunication: Sync: ";
             s << std::to_string(WebUI_Server::port());
 #if 0
