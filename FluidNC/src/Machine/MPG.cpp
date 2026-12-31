@@ -35,11 +35,16 @@ namespace Machine {
         _maxGain = Float(_gainTmp);
     }
 
-    void MPG::init(Axis* axis, const double isrRatePerSec) {
+    bool MPG::init(Axis* axis, const double isrRatePerSec) {
         _axis        = axis;
         _axisNum     = _axis->getAxisNum();
         _axisBitMask = bitnum_to_mask(_axisNum);
         _isrRate     = Float(isrRatePerSec / F);  // step/ms
+
+        if (_pulsesPerRev <= 0) {
+            log_error("MPG on " << Axes::axisName(_axisNum) << " disabled: pulses_per_rev must be > 0");
+            return false;
+        }
 
         // Compute the minimum time between MPG pulses
         const auto pps = 4 * _pulsesPerRev * MAX_MPG_RATE;  // pulses/sec
@@ -50,6 +55,12 @@ namespace Machine {
         // Initialize Bresenham parameters
         _maxStepRate            = Float(_axis->maxStepRate() / F);                          // step/ms
         const auto acceleration = Float(_axis->_acceleration * axis->_stepsPerMm / F / F);  // (mm/ms^2) * (step/mm) = step/ms^2
+        // Q19.12 resolution is 1/4096: tiny values round to 0 and would divide by zero below or never move
+        if (_isrRate <= 0 || _maxStepRate <= 0 || acceleration <= 0 || acceleration / _isrRate <= 0) {
+            log_error("MPG on " << Axes::axisName(_axisNum) << " disabled: max rate or acceleration x steps/mm is too small (accel "
+                                << (_axis->_acceleration * axis->_stepsPerMm / F / F) << " step/ms^2)");
+            return false;
+        }
         _oneOver2a              = 1 / (2 * acceleration);
         _stepRateIncrement      = acceleration / _isrRate;  // (step/ms^2) / (1/ms) = step/ms
         _currentStepRate        = 0;                        // motor starts at the bottom of the acceleration ramp
@@ -104,6 +115,7 @@ namespace Machine {
         log_info("  Rate Increment (step/ms):" << _stepRateIncrement.toFloat());
         log_info("  Acceleration Steps      :" << (_oneOver2a * _maxStepRate * _maxStepRate).toFloat());
         log_info("  Min Pulse Period (us)   :" << _minPulseDt.toFloat());
+        return true;
     }
 
     void IRAM_ATTR encoderISR(void* arg) {

@@ -178,9 +178,7 @@ void IRAM_ATTR Stepper::stop_stepping() {
     st.step_outbits = 0;
 }
 
-#ifdef DEBUG_STEPPER_ISR
-uint32_t Stepper::isr_count;  // for debugging only
-#endif
+volatile bool Stepper::mpg_isr_stopped = true;
 
 /**
  * This phase of the ISR should ONLY create the pulses for the steppers.
@@ -191,12 +189,10 @@ uint32_t Stepper::isr_count;  // for debugging only
  * Returns true if step interrupts should continue
  */
 bool IRAM_ATTR Stepper::pulse_func() {
-#ifdef DEBUG_STEPPER_ISR
-    isr_count++;
-#endif
     // This is a precaution in case we get a spurious interrupt
     if (!sys.mpg_mode() && !awake) {
         st.step_outbits = 0;  // drop a step computed by the last MPG tick so it can't fire on the next move
+        mpg_isr_stopped = true;
         return false;
     }
     auto n_axis = Axes::_numberAxis;

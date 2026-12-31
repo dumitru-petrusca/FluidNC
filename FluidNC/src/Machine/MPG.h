@@ -14,7 +14,7 @@ namespace Machine {
     class MPG : public Configuration::Configurable {
     public:
         MPG() = default;
-        void                init(Axis* axis, double isrRatePerSec);
+        bool                init(Axis* axis, double isrRatePerSec);  // false: config can't work, MPG not started
         void                incrementStepCount(Float inc);
         void                toggleLocked();
         int32_t             getStep();

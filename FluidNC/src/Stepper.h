@@ -13,8 +13,6 @@
 
 #include <cstdint>
 
-#define DEBUG_STEPPER_ISR
-
 namespace Stepper {
     void init();
 
@@ -49,5 +47,6 @@ namespace Stepper {
 
     bool handle_mpgs();
 
-    extern uint32_t isr_count;
+    // Set by the step ISR when it stops after MPG mode is turned off
+    extern volatile bool mpg_isr_stopped;
 }

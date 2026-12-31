@@ -126,8 +126,9 @@ namespace Machine {
             }
         }
 
-        if (_mpg) {
-            _mpg->init(this, isrRate);
+        if (_mpg && !_mpg->init(this, isrRate)) {
+            delete _mpg;
+            _mpg = nullptr;
         }
     }
 

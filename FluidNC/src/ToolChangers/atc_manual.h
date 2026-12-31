@@ -27,7 +27,7 @@ namespace ATCs {
 
     private:
         // config items
-        float              _safe_z           = FLT_MIN; // TODO-dp was 50.0
+        float              _safe_z           = FLT_MIN;  // FLT_MIN = not set: no safe-Z moves (M6 refused if positions are set)
         float              _probe_seek_rate  = 200.0;
         float              _probe_feed_rate  = 80.0;
         std::vector<float> _ets_mpos         = { FLT_MIN, FLT_MIN, FLT_MIN, FLT_MIN, FLT_MIN, FLT_MIN };
@@ -61,7 +61,7 @@ namespace ATCs {
             // offset afterward.
 
             // @config safe_z_mpos_mm
-            // @default 50.0
+            // @default unset
             // @tuning per-machine
             // Machine-space Z position safe to travel at without hitting the workpiece or
             // fixtures, used while moving to/from the tool-change and tool-setter

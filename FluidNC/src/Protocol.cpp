@@ -496,6 +496,7 @@ static void enter_mpg_mode() {
         Axes::reset_mpgs();
         mpgWasMoving   = false;
         Axes::disabled = true;  // the enable state may be unknown (e.g. after boot): force an explicit enable on the first movement
+        Stepper::mpg_isr_stopped = false;
         sys.set_mpg_mode(true);
         Stepping::startTimer();
         Stepping::setTimerPeriod(period);
@@ -517,7 +518,10 @@ static void exit_mpg_mode(bool smooth = true) {
         }
     }
     sys.set_mpg_mode(false);
-    delay_ms(10);  // TODO-dp, wait for the ISR to actually die
+    // Wait for the step ISR to see it and stop (one tick, tens of us); bounded in case the timer isn't running
+    for (int us = 0; us < 20000 && !Stepper::mpg_isr_stopped; us += 20) {
+        delay_us(20);
+    }
     gc_sync_position();
     plan_sync_position();
     if (mpgWasMoving) {

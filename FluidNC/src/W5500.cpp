@@ -12,6 +12,7 @@
 #include <WiFi.h>
 #include "driver/spi_master.h"
 #include "esp_event.h"
+#include "esp_mac.h"
 #include "lwip/sockets.h"
 #include <unistd.h>
 #include <cstdio>
@@ -99,7 +100,9 @@ esp_err_t W5500::setupW5500() {
     esp_eth_handle_t eth_handle = NULL;
     RETURN_IF_ERROR(esp_eth_driver_install(&eth_config, &eth_handle));
 
-    uint8_t macArr[] = { 0x02, 0x00, 0x00, 0x12, 0x34, 0x56 };
+    // Unique per board: the Ethernet MAC derived from the chip's factory (eFuse) base MAC
+    uint8_t macArr[6];
+    RETURN_IF_ERROR(esp_read_mac(macArr, ESP_MAC_ETH));
     RETURN_IF_ERROR(esp_eth_ioctl(eth_handle, ETH_CMD_S_MAC_ADDR, macArr));
 
     // Attach Ethernet driver to TCP/IP stack 

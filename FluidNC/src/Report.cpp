@@ -632,9 +632,6 @@ void report_realtime_status(Channel& channel) {
     }
     msg << "|MPG:" << mpg_state;
 
-#ifdef DEBUG_STEPPER_ISR
-    msg << "|ISRs:" << Stepper::isr_count;
-#endif
 #ifdef DEBUG_REPORT_HEAP
     msg << "|Heap:" << xPortGetFreeHeapSize();
 #endif
