@@ -196,6 +196,7 @@ bool IRAM_ATTR Stepper::pulse_func() {
 #endif
     // This is a precaution in case we get a spurious interrupt
     if (!sys.mpg_mode() && !awake) {
+        st.step_outbits = 0;  // drop a step computed by the last MPG tick so it can't fire on the next move
         return false;
     }
     auto n_axis = Axes::_numberAxis;
@@ -279,6 +280,13 @@ bool IRAM_ATTR Stepper::pulse_func() {
 bool IRAM_ATTR Stepper::handle_mpgs() {
     // Reset step and dir out bits.
     st.step_outbits = 0;
+
+    // Hold the wheel counts while the motors are disabled; the main loop
+    // enables them on the first movement (see update_mpg_mode()).
+    if (Axes::disabled) {
+        Stepping::unstep();
+        return true;
+    }
 
     for (int axis = 0; axis < Axes::_numberAxis; axis++) {
         MPG* mpg = Axes::_axis[axis]->_mpg;

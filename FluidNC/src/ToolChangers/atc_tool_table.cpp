@@ -5,6 +5,9 @@
 #include "../Machine/MachineConfig.h"
 #include "Settings.h"
 #include <cstdio>
+#include <cstring>
+#include <cstdlib>
+#include <cmath>
 #include <nvs.h>
 
 /*
@@ -64,8 +67,13 @@ namespace ATCs {
             tools[number]._offset = 0;
             strcpy(tools[number]._name, "--");
             if (number != 0) {
-                size_t len;
-                nvs.get_blob(tool_keys[number], &tools[number], &len);
+                // nvs_get_blob() needs the buffer size in len; on any failure keep the defaults
+                Tool   stored;
+                size_t len = sizeof(stored);
+                if (nvs.get_blob(tool_keys[number], &stored, &len) == 0 && len == sizeof(stored)) {
+                    stored._name[sizeof(stored._name) - 1] = '\0';
+                    tools[number]                          = stored;
+                }
                 new ToolCommand(number, toolName("T", number), tool_keys[number], this);
             }
         }
@@ -79,6 +87,11 @@ namespace ATCs {
 
         protocol_buffer_synchronize();  // wait for all motion to complete
         _macro.erase();                 // clear previous gcode
+
+        if (new_tool >= MAX_TOOLS) {
+            log_error("ATC: tool " << new_tool << " is not in the tool table (T0-T" << (MAX_TOOLS - 1) << ")");
+            return false;
+        }
 
         // M61 - The ATC does nothing.
         // M6 T0 - is used to reset this ATC and allow us to start a new job
@@ -103,7 +116,7 @@ namespace ATCs {
             }
 
             // compensate for the tool length (tool 1 is the reference, its offset is 0)
-            _macro.addf("G43.1 Z%f", tools[new_tool]._offset);
+            _macro.addf("G43.1 Z%s", formatFloat(tools[new_tool]._offset, 4).c_str());
 
             // wait for manual tool change
             _macro.addf("G4P0 0.1");
@@ -130,24 +143,44 @@ namespace ATCs {
         _macro.addf("(MSG: TLO Z reset to 0)");  //
     }
 
-    void ToolTable_ATC::set_tool(int number, char* value) {
-        std::strcpy(tools[number]._name, std::strtok(value, ","));
-        tools[number]._offset = std::stof(std::strtok(nullptr, ","));
-        if (gc_state.modal.units == Units::Inches) {
-            tools[number]._offset *= MM_PER_INCH;
+    // value is "<name>,<offset>"; offset is in the current units (G20/G21)
+    bool ToolTable_ATC::set_tool(int number, const char* value) {
+        if (number <= 0 || number >= MAX_TOOLS || value == nullptr) {
+            return false;
         }
+        const char* comma = std::strchr(value, ',');
+        if (comma == nullptr) {
+            return false;
+        }
+        const size_t nameLen = comma - value;
+        if (nameLen == 0 || nameLen >= sizeof(Tool::_name)) {
+            return false;
+        }
+        char*       end    = nullptr;
+        const float offset = std::strtof(comma + 1, &end);
+        if (end == comma + 1 || *end != '\0' || !std::isfinite(offset)) {
+            return false;
+        }
+
+        Tool tool {};
+        std::memcpy(tool._name, value, nameLen);
+        tool._name[nameLen] = '\0';
+        tool._offset        = gc_state.modal.units == Units::Inches ? offset * MM_PER_INCH : offset;
+        tools[number]       = tool;
         nvs.set_blob(tool_keys[number], &tools[number], sizeof(Tool));
+        return true;
     }
 
     std::string ToolTable_ATC::tool_string(int number) {
         char buf[64];
-        sprintf(buf, "%d,%s,%.3f", number, tools[number]._name, tools[number]._offset);
+        snprintf(buf, sizeof(buf), "%d,%s,%s", number, tools[number]._name, formatFloat(tools[number]._offset, 3).c_str());
         return std::string(buf);
     }
 
     Error ToolCommand::action(const char* value, AuthenticationLevel auth_level, Channel& response) {
-        if (value != NULL) {
-            _atc->set_tool(_number, const_cast<char*>(value));
+        if (value != NULL && !_atc->set_tool(_number, value)) {
+            log_error_to(response, "Usage: $T" << _number << "=<name>,<offset>");
+            return Error::InvalidValue;
         }
         log_stream(response, "[TOOL:" << _atc->tool_string(_number) << "]");
         return Error::Ok;

@@ -23,6 +23,7 @@ namespace Machine {
         void                reset();
 
         Axis*    _axis;
+        axis_t   _axisNum     = X_AXIS;
         uint32_t _axisBitMask = 0;
 
         Pin   _aPin;
@@ -49,6 +50,19 @@ namespace Machine {
         Float _oneOver2a         = 0;
         Float _error             = 0;
         Float _maxError          = 0;
+
+        // Soft limits, in axis steps (valid while MPG mode is on)
+        bool    _softLimited = false;
+        int32_t _minSteps    = 0;
+        int32_t _maxSteps    = 0;
+
+        // Set by requestStop(): ignore the wheel and ramp down to a stop
+        volatile bool _stopping = false;
+
+        void               prepare();      // reset motion state before MPG mode starts
+        void               requestStop();  // decelerate to a stop, ignoring further wheel input
+        [[nodiscard]] bool isMoving() const;
+        void               incrementStepCountClamped(Float inc);  // PCNT ISR only
 
     private:
         [[nodiscard]] Float getStepDirection() const;

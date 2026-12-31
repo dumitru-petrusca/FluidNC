@@ -541,7 +541,10 @@ static Error home_v(const char* value, AuthenticationLevel auth_level, Channel& 
 static Error home_w(const char* value, AuthenticationLevel auth_level, Channel& out) {
     return home(bitnum_to_mask(W_AXIS), out);
 }
-static Error toggle_lock(int axis) {
+static Error toggle_lock(axis_t axis) {
+    if (axis >= config->_axes->_numberAxis || config->_axes->_axis[axis] == nullptr) {
+        return Error::NoMPGForAxis;
+    }
     MPG* mpg = config->_axes->_axis[axis]->_mpg;
     if (!mpg) {
         return Error::NoMPGForAxis;

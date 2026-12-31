@@ -210,10 +210,6 @@ namespace Machine {
         }
         _vspi->_host_id = VSPI_HOST;
 
-        if (_w5500 == nullptr) {
-            _w5500 = new W5500();
-        }
-
         if (_stepping == nullptr) {
             _stepping = new Stepping();
         }
@@ -290,10 +286,9 @@ namespace Machine {
             load_yaml(defaultConfig);
             set_state(State::ConfigAlarm);
         } else {
+            // On errors this stays in ConfigAlarm with the error logged (and
+            // motion locked), so the file can be fixed from the WebUI.
             load_file(config_filename->get());
-            if (state_is(State::ConfigAlarm)) {
-                abort();  // Cause a panic so that we load the default config
-            }
         }
     }
 

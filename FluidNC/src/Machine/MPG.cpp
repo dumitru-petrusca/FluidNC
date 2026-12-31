@@ -11,6 +11,9 @@
 #include <Arduino.h>
 #include <driver/pcnt.h>
 #include "../Pin.h"
+#include "../Limit.h"     // limitsMinPosition/limitsMaxPosition
+#include "../Stepping.h"  // Stepping::getSteps
+#include <cmath>
 
 constexpr float          F            = 1000;  // 1000 ms/sec
 static auto              ALPHA        = Float(1.0 / 10.0);
@@ -34,7 +37,8 @@ namespace Machine {
 
     void MPG::init(Axis* axis, const double isrRatePerSec) {
         _axis        = axis;
-        _axisBitMask = bitnum_to_mask(_axis->getAxisNum());
+        _axisNum     = _axis->getAxisNum();
+        _axisBitMask = bitnum_to_mask(_axisNum);
         _isrRate     = Float(isrRatePerSec / F);  // step/ms
 
         // Compute the minimum time between MPG pulses
@@ -122,13 +126,13 @@ namespace Machine {
         const auto gain = min(1 + (mpg->_maxGain - 1) * x, mpg->_maxGain);
         // compute step count increment
         const auto totalStepIncrement = gain * count * mpg->_reverse;
-        // quit if we're moving into a triggered limit
-        if (mpg->limitBlocks(totalStepIncrement)) {
+        // quit if we're moving into a triggered limit, or while stopping
+        if (mpg->_stopping || mpg->limitBlocks(totalStepIncrement)) {
             // The system will not enter the alarm state or limit the motors
             // See LimitPin::trigger and Protocol::protocol_do_limit for MPG mode handling
             return;
         }
-        mpg->incrementStepCount(totalStepIncrement);
+        mpg->incrementStepCountClamped(totalStepIncrement);
     }
 
     Float IRAM_ATTR MPG::getStepDirection() const {
@@ -189,16 +193,69 @@ namespace Machine {
     }
 
     // True if moving in the direction of `dir` would push into an active limit
-    // switch on any motor of this axis (both motors of a ganged axis are checked).
+    // switch on any motor of this axis (both motors of a ganged axis are checked),
+    // or one step past a soft limit.
     bool IRAM_ATTR MPG::limitBlocks(const Float dir) const {
         const MotorMask motors = Axes::axes_to_motors(_axisBitMask);
         if (dir > 0) {
-            return (Axes::posLimitMask & motors) != 0;
+            return (Axes::posLimitMask & motors) != 0 || (_softLimited && Stepping::getSteps(_axisNum) >= _maxSteps);
         }
         if (dir < 0) {
-            return (Axes::negLimitMask & motors) != 0;
+            return (Axes::negLimitMask & motors) != 0 || (_softLimited && Stepping::getSteps(_axisNum) <= _minSteps);
         }
         return false;
+    }
+
+    // Add wheel counts, keeping the final position (current + queued steps)
+    // inside the soft limits so the ramp decelerates into the limit.
+    // Integer math only: this runs in the PCNT ISR.
+    void IRAM_ATTR MPG::incrementStepCountClamped(const Float inc) {
+        portENTER_CRITICAL_ISR(&MUX);
+        auto count = _stepCount + inc;
+        if (_softLimited) {
+            const int32_t pos  = Stepping::getSteps(_axisNum);
+            const int32_t room = _maxSteps - pos;  // steps left in + direction
+            const int32_t back = _minSteps - pos;  // steps left in - direction (<= 0)
+            if (count > 0 && count.toInt() > room) {
+                count = room > 0 ? Float::wrap(room << FRACTION_BITS) : Float::wrap(0);
+            } else if (count < 0 && count.toInt() < back) {
+                count = back < 0 ? Float::wrap(back << FRACTION_BITS) : Float::wrap(0);
+            }
+        }
+        _stepCount = count;
+        portEXIT_CRITICAL_ISR(&MUX);
+    }
+
+    void MPG::prepare() {
+        portENTER_CRITICAL(&MUX);
+        _stepCount       = 0;
+        _currentStepRate = 0;
+        _error           = -_isrRate;
+        _stopping        = false;
+        portEXIT_CRITICAL(&MUX);
+
+        _softLimited = _axis->_softLimits;
+        if (_softLimited) {
+            _minSteps = int32_t(std::ceil(limitsMinPosition(_axisNum) * _axis->_stepsPerMm));
+            _maxSteps = int32_t(std::floor(limitsMaxPosition(_axisNum) * _axis->_stepsPerMm));
+        }
+    }
+
+    void MPG::requestStop() {
+        _stopping = true;
+        // Keep only the steps needed to ramp down from the current rate
+        portENTER_CRITICAL(&MUX);
+        const auto rampDown = _oneOver2a * _currentStepRate * _currentStepRate;
+        if (_stepCount > rampDown) {
+            _stepCount = rampDown;
+        } else if (_stepCount < -rampDown) {
+            _stepCount = -rampDown;
+        }
+        portEXIT_CRITICAL(&MUX);
+    }
+
+    bool MPG::isMoving() const {
+        return getStepCount().abs() >= 1 || _currentStepRate > 0;
     }
 
     Float IRAM_ATTR MPG::getStepCount() const {

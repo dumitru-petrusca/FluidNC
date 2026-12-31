@@ -8,6 +8,7 @@
 #include "Report.h"
 #include "Driver/sdspi.h"
 #include <ETH.h>
+#include <Network.h>
 #include <WiFi.h>
 #include "driver/spi_master.h"
 #include "esp_event.h"
@@ -54,7 +55,10 @@ void W5500::init() {
 }
 
 esp_err_t W5500::setupW5500() {
-    WiFi.begin();
+    // TCP/IP stack and default event loop, without starting WiFi (WiFi.begin() would turn STA on)
+    if (!Network.begin()) {
+        return ESP_FAIL;
+    }
 
     // Initialize TCP/IP network interface
     RETURN_IF_ERROR(esp_netif_init());

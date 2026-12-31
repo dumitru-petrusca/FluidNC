@@ -54,7 +54,13 @@ namespace WebUI {
             return ethIp();
         }
 #endif
-        return wifiImpl().webAddressIp();
+        std::string ip = wifiImpl().webAddressIp();
+        // The W5500 is separate from the network/type setting: with WiFi off
+        // (no WiFi address) the WebUI is only reachable over it.
+        if (ip == NULL_IP && config->_w5500 != nullptr && config->_w5500->started()) {
+            return config->_w5500->_ip;
+        }
+        return ip;
     }
 
     //boundaries

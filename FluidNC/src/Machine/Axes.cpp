@@ -293,9 +293,28 @@ namespace Machine {
         for (int axis = 0; axis < _numberAxis; axis++) {
             MPG* mpg = _axis[axis]->_mpg;
             if (mpg != nullptr) {
-                mpg->reset();
+                mpg->prepare();
             }
         }
+    }
+
+    void Axes::stop_mpgs() {
+        for (int axis = 0; axis < _numberAxis; axis++) {
+            MPG* mpg = _axis[axis]->_mpg;
+            if (mpg != nullptr) {
+                mpg->requestStop();
+            }
+        }
+    }
+
+    bool Axes::mpgs_moving() {
+        for (int axis = 0; axis < _numberAxis; axis++) {
+            MPG* mpg = _axis[axis]->_mpg;
+            if (mpg != nullptr && mpg->isMoving()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     uint32_t Axes::compute_max_step_rate() {

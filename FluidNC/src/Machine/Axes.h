@@ -92,7 +92,9 @@ namespace Machine {
         void        group(Configuration::HandlerBase& handler) override;
         void        afterParse() override;
         static bool has_mpgs();
-        static void reset_mpgs();
+        static void reset_mpgs();   // prepare all MPGs before MPG mode starts
+        static void stop_mpgs();    // ramp all MPGs down to a stop
+        static bool mpgs_moving();  // any MPG still has steps queued or is moving
 
         ~Axes();
     };

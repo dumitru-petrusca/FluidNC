@@ -46,7 +46,7 @@ namespace ATCs {
 
     public:
         void        init() override;
-        void        set_tool(int number, char* value);
+        bool        set_tool(int number, const char* value);
         std::string tool_string(int number);
         void        probe_notification() override;
         bool        tool_change(tool_t value, bool pre_select, bool set_tool, Channel* channel) override;

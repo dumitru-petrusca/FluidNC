@@ -485,14 +485,17 @@ static void alarm_msg(ExecAlarm alarm_code) {
 // enabling the MPGs every time the planner drains (M3, G4, slow sender).
 static constexpr TickType_t MPG_QUIET_TICKS = pdMS_TO_TICKS(500);
 static TickType_t           lastLineTick    = 0;
+static bool                 mpgWasMoving    = false;
 
+// The motors are not enabled here: update_mpg_mode() enables them on the first
+// wheel movement and lets idle disable turn them off again (see handle_mpgs()).
 static void enter_mpg_mode() {
     if (!sys.mpg_mode()) {
         uint32_t   max_step_rate = Axes::compute_max_step_rate();
         const auto period        = static_cast<uint64_t>(Stepping::fStepperTimer / float(max_step_rate));
         Axes::reset_mpgs();
-        protocol_cancel_disable_steppers();
-        Axes::set_disable(false, false);
+        mpgWasMoving   = false;
+        Axes::disabled = true;  // the enable state may be unknown (e.g. after boot): force an explicit enable on the first movement
         sys.set_mpg_mode(true);
         Stepping::startTimer();
         Stepping::setTimerPeriod(period);
@@ -501,13 +504,25 @@ static void enter_mpg_mode() {
 }
 
 // Stop the MPG step ISR and resync the parser and planner to where the
-// handwheels left the machine.
-static void exit_mpg_mode() {
-    if (sys.mpg_mode()) {
-        sys.set_mpg_mode(false);
-        delay_ms(10);  // TODO-dp, wait for the ISR to actually die
-        gc_sync_position();
-        plan_sync_position();
+// handwheels left the machine.  With smooth, the wheels first ramp down to a
+// stop (bounded wait) so no steps are lost; alarms stop them immediately.
+static void exit_mpg_mode(bool smooth = true) {
+    if (!sys.mpg_mode()) {
+        return;
+    }
+    if (smooth) {
+        Axes::stop_mpgs();
+        for (int ms = 0; ms < 1000 && Axes::mpgs_moving(); ms++) {
+            delay_ms(1);
+        }
+    }
+    sys.set_mpg_mode(false);
+    delay_ms(10);  // TODO-dp, wait for the ISR to actually die
+    gc_sync_position();
+    plan_sync_position();
+    if (mpgWasMoving) {
+        mpgWasMoving = false;
+        protocol_disable_steppers();  // schedule idle disable, as at the end of a move
     }
 }
 
@@ -530,11 +545,24 @@ static bool mpg_allowed() {
 }
 
 static void update_mpg_mode() {
-    if (mpg_allowed()) {
-        enter_mpg_mode();
-    } else {
+    if (!mpg_allowed()) {
         exit_mpg_mode();
+        return;
     }
+    enter_mpg_mode();
+
+    // Enable the motors when a wheel starts moving (the step ISR holds the
+    // steps until then), and schedule idle disable when the wheels stop.
+    const bool moving = Axes::mpgs_moving();
+    if (moving) {
+        protocol_cancel_disable_steppers();
+        if (Axes::disabled) {
+            Axes::set_disable(false, false);  // includes the configured enable delay
+        }
+    } else if (mpgWasMoving) {
+        protocol_disable_steppers();
+    }
+    mpgWasMoving = moving;
 }
 
 void protocol_main_loop() {
@@ -825,9 +853,9 @@ static void protocol_do_start() {
 
 static void protocol_do_alarm(void* alarmVoid) {
     lastAlarm = (ExecAlarm)((int)(intptr_t)alarmVoid);
-    // Any alarm stops the handwheels.  They come back only after the alarm
-    // is cleared ($X or reset) and the machine is Idle again.
-    exit_mpg_mode();
+    // Any alarm stops the handwheels at once.  They come back only after the
+    // alarm is cleared ($X or reset) and the machine is Idle again.
+    exit_mpg_mode(false);
     if (spindle->_off_on_alarm) {
         spindle->stop();
     }
