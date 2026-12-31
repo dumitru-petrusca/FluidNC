@@ -328,8 +328,7 @@ static Error disable_alarm_lock(const char* value, AuthenticationLevel auth_leve
     // only motor 0 of its Cartesian axes), and $X means release everything.
     Stepping::unlimit_all();
     report_feedback_message(Message::AlarmUnlock);
-    set_state(State::Idle);
-    enter_mpg_mode();
+    set_state(State::Idle);  // the main loop re-enables the MPGs once Idle
 
     config->_macros->_after_unlock.run(&out);
     return Error::Ok;

@@ -19,6 +19,7 @@ namespace Machine {
         void                toggleLocked();
         int32_t             getStep();
         [[nodiscard]] Float getStepCount() const;
+        [[nodiscard]] bool  limitBlocks(Float dir) const;
         void                reset();
 
         Axis*    _axis;

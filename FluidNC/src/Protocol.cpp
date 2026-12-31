@@ -69,8 +69,6 @@ volatile bool runLimitLoop;  // Interface to show_limits()
 static void protocol_exec_rt_suspend();
 static void protocol_do_safety_door();
 
-bool state_allows_mpgs();
-
 // Spindle stop override control states.
 struct SpindleStopBits {
     uint8_t enabled : 1;
@@ -479,8 +477,17 @@ static void alarm_msg(ExecAlarm alarm_code) {
     delay_ms(500);  // Force delay to ensure message clears serial write buffer.
 }
 
-void enter_mpg_mode() {
-    if (Axes::has_mpgs() && state_allows_mpgs() && plan_get_current_block() == nullptr) {
+// MPG mode is entered and left only by update_mpg_mode() in the main loop,
+// plus exit_mpg_mode() from the alarm and safety-door handlers.
+
+// A G-code line must not have arrived for this long before the handwheels
+// come back in Idle.  This keeps streamed jobs (which are not a Job) from
+// enabling the MPGs every time the planner drains (M3, G4, slow sender).
+static constexpr TickType_t MPG_QUIET_TICKS = pdMS_TO_TICKS(500);
+static TickType_t           lastLineTick    = 0;
+
+static void enter_mpg_mode() {
+    if (!sys.mpg_mode()) {
         uint32_t   max_step_rate = Axes::compute_max_step_rate();
         const auto period        = static_cast<uint64_t>(Stepping::fStepperTimer / float(max_step_rate));
         Axes::reset_mpgs();
@@ -493,9 +500,41 @@ void enter_mpg_mode() {
     }
 }
 
-bool state_allows_mpgs() {
-    // Hold (M0) is the state while waiting for a tool change
-    return sys.state() == State::Idle || sys.state() == State::Hold || sys.state() == State::Critical;
+// Stop the MPG step ISR and resync the parser and planner to where the
+// handwheels left the machine.
+static void exit_mpg_mode() {
+    if (sys.mpg_mode()) {
+        sys.set_mpg_mode(false);
+        delay_ms(10);  // TODO-dp, wait for the ISR to actually die
+        gc_sync_position();
+        plan_sync_position();
+    }
+}
+
+// The handwheels may move the machine only when nothing else can:
+//  - Idle, with no file/macro job running and no G-code line for MPG_QUIET_TICKS
+//  - Hold with an empty planner, i.e. an M0 pause (manual tool change)
+// Never in Alarm/Critical (e-stop, limits), SafetyDoor, Cycle, Jog, Homing, etc.
+static bool mpg_allowed() {
+    if (!Axes::has_mpgs() || plan_get_current_block() != nullptr) {
+        return false;
+    }
+    switch (sys.state()) {
+        case State::Idle:
+            return (xTaskGetTickCount() - lastLineTick) >= MPG_QUIET_TICKS && !Job::active();
+        case State::Hold:
+            return true;
+        default:
+            return false;
+    }
+}
+
+static void update_mpg_mode() {
+    if (mpg_allowed()) {
+        enter_mpg_mode();
+    } else {
+        exit_mpg_mode();
+    }
 }
 
 void protocol_main_loop() {
@@ -510,8 +549,6 @@ void protocol_main_loop() {
         if (should_exit()) {
             break;
         }
-
-        bool restore_mpg_mode = false;
 
         // A line collected by the polling task.  xQueueReceive supplies the
         // barrier that makes item.line fully visible here.
@@ -530,17 +567,9 @@ void protocol_main_loop() {
                     report_echo_line_received(item.line, allChannels);
                 }
 
-                // Stop the MPGs, if running, and sync the parser's and planer's positions
-                if (sys.mpg_mode()) {
-                    //                log_info("Sync MPG Position...");
-                    restore_mpg_mode = true;
-                    // stop the ISR
-                    sys.set_mpg_mode(false);
-                    delay_ms(10);  // TODO-dp, wait for the ISR to actually die
-                    // sync positions
-                    gc_sync_position();
-                    plan_sync_position();
-                }
+                // Stop the MPGs, if running, and sync the parser's and planner's positions
+                lastLineTick = xTaskGetTickCount();
+                exit_mpg_mode();
 
                 Channel* ldr         = Job::leader_channel();
                 Channel* out_channel = ldr ? ldr : channel;
@@ -634,11 +663,8 @@ void protocol_main_loop() {
             sys.set_abort(false);
         }
 
-        // Check if there are any blocks in the buffer. If not return to MPG mode.
-        if (restore_mpg_mode) {
-            // Buffer is empty, enable the MPGs
-            enter_mpg_mode();
-        }
+        // Enter or leave MPG mode depending on the state, planner, job and input activity
+        update_mpg_mode();
 
         // check to see if we should disable the stepper drivers
         // If idleEndTime is 0, no disable is pending.
@@ -768,8 +794,6 @@ static void protocol_do_soft_restart() {
     if (state_is(State::Idle)) {
         config->_macros->_after_reset.run(&allChannels);
     }
-
-    enter_mpg_mode();
 }
 
 static void protocol_do_start() {
@@ -801,6 +825,9 @@ static void protocol_do_start() {
 
 static void protocol_do_alarm(void* alarmVoid) {
     lastAlarm = (ExecAlarm)((int)(intptr_t)alarmVoid);
+    // Any alarm stops the handwheels.  They come back only after the alarm
+    // is cleared ($X or reset) and the machine is Idle again.
+    exit_mpg_mode();
     if (spindle->_off_on_alarm) {
         spindle->stop();
     }
@@ -819,14 +846,12 @@ static void protocol_do_alarm(void* alarmVoid) {
         set_state(State::Critical);  // Set system alarm state
         alarm_msg(lastAlarm);
         report_error_message(Message::CriticalEvent);
-        enter_mpg_mode();
         return;
     }
     if (lastAlarm == ExecAlarm::SoftLimit) {
         set_state(State::Critical);  // Set system alarm state
         alarm_msg(lastAlarm);
         report_error_message(Message::CriticalEvent);
-        enter_mpg_mode();
         return;
     }
     set_state(State::Alarm);
@@ -940,7 +965,6 @@ static void protocol_do_feedhold() {
             break;
     }
     set_state(State::Hold);
-    enter_mpg_mode();
 }
 
 static void protocol_do_safety_door() {
@@ -949,6 +973,7 @@ static void protocol_do_safety_door() {
     // NOTE: Safety door differs from feed holds by stopping everything no matter state, disables powered
     // devices (spindle/coolant), and blocks resuming until switch is re-engaged.
 
+    exit_mpg_mode();
     report_feedback_message(Message::SafetyDoorAjar);
     switch (sys.state()) {
         case State::ConfigAlarm:
@@ -1233,8 +1258,6 @@ void protocol_do_cycle_stop() {
         default:  // Held, Critical
             break;
     }
-
-    enter_mpg_mode();
 }
 
 static void update_velocities() {
@@ -1511,9 +1534,10 @@ static void protocol_do_limit(void* arg) {
         Machine::Homing::limitReached();
         return;
     }
-    // Do not enter the alarm state in MPG mode. Motion in the limit direction will be limited by the MPG.
-    if ((state_is(State::Idle) && !sys.mpg_mode()) ||
-        (state_is(State::Cycle) || state_is(State::Jog) || state_is(State::Hold) || state_is(State::SafetyDoor)) && limit->isHard()) {
+    // Do not enter the alarm state in MPG mode. Motion in the limit direction is blocked by the MPG.
+    if (!sys.mpg_mode() &&
+        (state_is(State::Cycle) || state_is(State::Jog) || state_is(State::Idle) || state_is(State::Hold) || state_is(State::SafetyDoor)) &&
+        limit->isHard()) {
         mc_critical(ExecAlarm::HardLimit);
     }
     log_debug("Limit switch tripped for " << Axes::axisName(limit->_axis) << " motor " << limit->_motorNum);

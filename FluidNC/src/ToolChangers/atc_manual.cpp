@@ -44,6 +44,15 @@ tool_changer:
 namespace ATCs {
     void Manual_ATC::init() {
         log_info("ATC:" << name());
+        if (unsafe_travel()) {
+            log_warn("ATC: safe_z_mpos_mm is required when change_mpos_mm or ets_mpos_mm is set; M6 will be refused");
+        }
+    }
+
+    // Moving to the change location or tool setter without a safe Z would
+    // rapid across the work at cutting depth.
+    bool Manual_ATC::unsafe_travel() {
+        return !has_safe_z() && (has_change_location() || has_tool_setter());
     }
 
     void Manual_ATC::probe_notification() {}
@@ -56,6 +65,11 @@ namespace ATCs {
         protocol_buffer_synchronize();  // wait for all motion to complete
         _macro.erase();                 // clear previous gcode
 
+        if (!set_tool && unsafe_travel()) {
+            log_error("ATC: safe_z_mpos_mm is not set; refusing to move to the tool change/setter location");
+            send_alarm(ExecAlarm::SpindleControl);
+            return false;
+        }
         // This is for M61. The ATC does nothing.
         if (set_tool) {
             _prev_tool = new_tool;

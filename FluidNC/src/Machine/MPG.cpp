@@ -123,11 +123,7 @@ namespace Machine {
         // compute step count increment
         const auto totalStepIncrement = gain * count * mpg->_reverse;
         // quit if we're moving into a triggered limit
-        const auto posLimitHit        = bits_are_true(Machine::Axes::posLimitMask, mpg->_axisBitMask);
-        const auto negLimitHit        = bits_are_true(Machine::Axes::negLimitMask, mpg->_axisBitMask);
-        const auto movingIntoPosLimit = posLimitHit && totalStepIncrement > 0;
-        const auto movingIntoNegLimit = negLimitHit && totalStepIncrement < 0;
-        if (movingIntoPosLimit || movingIntoNegLimit) {
+        if (mpg->limitBlocks(totalStepIncrement)) {
             // The system will not enter the alarm state or limit the motors
             // See LimitPin::trigger and Protocol::protocol_do_limit for MPG mode handling
             return;
@@ -172,6 +168,14 @@ namespace Machine {
         // Emit steps using Bresenham algorithm
         _error += _currentStepRate * 2;  // advance the Bresenham algorithm
         const auto direction = getStepDirection();
+        if (direction != 0 && limitBlocks(direction)) {
+            // A switch tripped while steps were still queued: drop them and stop here.
+            portENTER_CRITICAL_ISR(&MUX);
+            _stepCount = 0;
+            portEXIT_CRITICAL_ISR(&MUX);
+            _currentStepRate = 0;
+            return 0;
+        }
         if (direction != 0) {            // there is a step to make
             if (_error > 0) {            // are we allowed to make the step now?
                 _error -= _isrRate * 2;  // deduct the "cost" of the step
@@ -182,6 +186,19 @@ namespace Machine {
             _error = _maxError;  // cap the error
         }
         return 0;
+    }
+
+    // True if moving in the direction of `dir` would push into an active limit
+    // switch on any motor of this axis (both motors of a ganged axis are checked).
+    bool IRAM_ATTR MPG::limitBlocks(const Float dir) const {
+        const MotorMask motors = Axes::axes_to_motors(_axisBitMask);
+        if (dir > 0) {
+            return (Axes::posLimitMask & motors) != 0;
+        }
+        if (dir < 0) {
+            return (Axes::negLimitMask & motors) != 0;
+        }
+        return false;
     }
 
     Float IRAM_ATTR MPG::getStepCount() const {

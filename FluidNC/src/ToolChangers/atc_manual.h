@@ -104,5 +104,6 @@ namespace ATCs {
         bool has_tool_setter();
         bool has_safe_z();
         bool has_change_location();
+        bool unsafe_travel();
     };
 }
