@@ -5,39 +5,73 @@
 #define FLUIDNC_FLOAT_H
 #include <algorithm>
 #include <cstdint>
+#include <type_traits>
 
 // SIGN (1), INTEGER (19), FRACTION (12)
 // Range -524288 to +524288
+//
+// Everything here is integer-only and safe in ISRs, except fromDouble() and
+// toDouble(), whose names say they use floating point (no FPU in ESP32 ISRs;
+// soft-double helpers live in flash).  Implicit or explicit construction from
+// float/double, and mixing floating-point values into Float arithmetic, are
+// compile errors, so a floating-point operation can't slip into ISR code.
 #define FRACTION_BITS 12
 #define MULTIPLIER (1 << FRACTION_BITS)
 #define INLINEOP __attribute__((always_inline)) inline
 #define i64(x) static_cast<int64_t>((x))
 #define i32(x) static_cast<int32_t>((x))
 
+template <typename T>
+using EnableIfIntegral = std::enable_if_t<std::is_integral_v<T>, int>;
+template <typename T>
+using EnableIfFloating = std::enable_if_t<std::is_floating_point_v<T>, int>;
+
 struct Float {
     std::int32_t v;
 
     constexpr Float() : v(0) {}
-    // This is not ISR-safe
-    constexpr Float(const double v) : v(static_cast<int32_t>(v * MULTIPLIER)) {}
-    // This is ISR-safe
+    // Integer value, ISR-safe (Float x = 1; x = 0;)
+    template <typename T, EnableIfIntegral<T> = 0>
+    constexpr Float(const T i) : v(static_cast<int32_t>(i) * MULTIPLIER) {}
+    // No floating point: use fromDouble() outside ISRs
+    template <typename T, EnableIfFloating<T> = 0>
+    Float(T) = delete;
+    // Raw Q19.12 bits, ISR-safe
     constexpr Float(const int32_t raw, int) : v(raw) {}
 
     INLINEOP static Float wrap(const int32_t raw) { return { raw, 0 }; }
 
-    INLINEOP Float& operator=(const int32_t rhs) {  // assignment
-        v = rhs << FRACTION_BITS;
-        return *this;
-    }
+    // NOT ISR-safe at run time (fine in tasks and constant expressions)
+    static constexpr Float fromDouble(const double d) { return { static_cast<int32_t>(d * MULTIPLIER), 0 }; }
 
     INLINEOP Float operator-() const { return wrap(-v); }  // unary -
 
-    [[nodiscard]] INLINEOP Float abs() const { return v < 0 ? wrap(-v) : wrap(v); }
-    // This is ISR-safe
-    [[nodiscard]] INLINEOP int32_t toInt() const { return v >> FRACTION_BITS; }
-    // This is not ISR-safe
-    [[nodiscard]] INLINEOP float toFloat() const { return static_cast<float>(v) / MULTIPLIER; }
+    [[nodiscard]] INLINEOP Float   abs() const { return v < 0 ? wrap(-v) : wrap(v); }
+    [[nodiscard]] INLINEOP int32_t toInt() const { return v >> FRACTION_BITS; }  // floor
+    // NOT ISR-safe (for logging)
+    [[nodiscard]] double toDouble() const { return static_cast<double>(v) / MULTIPLIER; }
 };
+
+// Floating-point operands are rejected instead of being silently truncated to int
+#define FLOAT_NO_FP_OP(op)                                  \
+    template <typename T, EnableIfFloating<T> = 0>          \
+    Float operator op(const Float, const T) = delete;       \
+    template <typename T, EnableIfFloating<T> = 0>          \
+    Float operator op(const T, const Float) = delete;
+FLOAT_NO_FP_OP(*)
+FLOAT_NO_FP_OP(/)
+FLOAT_NO_FP_OP(+)
+FLOAT_NO_FP_OP(-)
+FLOAT_NO_FP_OP(<)
+FLOAT_NO_FP_OP(>)
+FLOAT_NO_FP_OP(<=)
+FLOAT_NO_FP_OP(>=)
+FLOAT_NO_FP_OP(!=)
+#undef FLOAT_NO_FP_OP
+template <typename T, EnableIfFloating<T> = 0>
+Float operator+=(Float&, const T) = delete;
+template <typename T, EnableIfFloating<T> = 0>
+Float operator-=(Float&, const T) = delete;
 
 // Float - Float operators (* / + - < > <= >= !=)
 
