@@ -1,0 +1,274 @@
+** Drc report for mill-control-board-compact.kicad_pcb **
+** Created on 2026-12-31T09:06:59 **
+** Report includes: Errors, Warnings, Exclusions **
+
+** Found 64 DRC violations **
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(0.0000 mm, 0.0000 mm): Rectangle on Edge.Cuts
+    @(136.6900 mm, 70.5600 mm): Segment of J5 on F.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(0.0000 mm, 0.0000 mm): Rectangle on Edge.Cuts
+    @(151.3100 mm, 69.9400 mm): Segment of J5 on F.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(0.0000 mm, 0.0000 mm): Rectangle on Edge.Cuts
+    @(68.5900 mm, 70.5600 mm): Segment of J3 on F.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(0.0000 mm, 0.0000 mm): Rectangle on Edge.Cuts
+    @(83.2100 mm, 69.9400 mm): Segment of J3 on F.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(0.0000 mm, 0.0000 mm): Rectangle on Edge.Cuts
+    @(50.5900 mm, 70.5600 mm): Segment of J2 on F.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(0.0000 mm, 0.0000 mm): Rectangle on Edge.Cuts
+    @(65.2100 mm, 69.9400 mm): Segment of J2 on F.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(0.0000 mm, 0.0000 mm): Rectangle on Edge.Cuts
+    @(176.1100 mm, 70.1100 mm): Rectangle of U3 on F.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(0.0000 mm, 0.0000 mm): Rectangle on Edge.Cuts
+    @(118.6900 mm, 70.5600 mm): Segment of J4 on F.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(0.0000 mm, 0.0000 mm): Rectangle on Edge.Cuts
+    @(133.3100 mm, 69.9400 mm): Segment of J4 on F.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(0.0000 mm, 0.0000 mm): Rectangle on Edge.Cuts
+    @(12.5000 mm, 69.9200 mm): Polygon of J11 on F.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(0.0000 mm, 0.0000 mm): Rectangle on Edge.Cuts
+    @(32.5900 mm, 70.5600 mm): Segment of J1 on F.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(0.0000 mm, 0.0000 mm): Rectangle on Edge.Cuts
+    @(47.2100 mm, 69.9400 mm): Segment of J1 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(126.1000 mm, 46.0000 mm): Reference field of R21
+    @(126.0000 mm, 47.3000 mm): Reference field of U9
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(126.0000 mm, 51.8900 mm): Reference field of J4
+    @(125.1000 mm, 51.8100 mm): Segment of U9 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(140.6000 mm, 46.0000 mm): Reference field of R24
+    @(141.0000 mm, 47.3000 mm): Reference field of U10
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(176.1100 mm, 70.1100 mm): Rectangle of U3 on F.Silkscreen
+    @(155.6400 mm, 50.8000 mm): Footprint text of U3 (MISO)
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(173.3600 mm, 55.8800 mm): Footprint text of U3 (SCLK)
+    @(176.1100 mm, 70.1100 mm): Rectangle of U3 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(176.1100 mm, 70.1100 mm): Rectangle of U3 on F.Silkscreen
+    @(173.3600 mm, 58.4200 mm): Footprint text of U3 (MOSI)
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(57.0000 mm, 51.8100 mm): Segment of U7 on F.Silkscreen
+    @(57.9000 mm, 51.8900 mm): Reference field of J2
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(75.9000 mm, 51.8900 mm): Reference field of J3
+    @(75.0000 mm, 51.8100 mm): Segment of U8 on F.Silkscreen
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(58.0000 mm, 46.0000 mm): Reference field of R14
+    @(57.9000 mm, 47.3000 mm): Reference field of U7
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(76.0000 mm, 46.0000 mm): Reference field of R17
+    @(75.9000 mm, 47.3000 mm): Reference field of U8
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(39.9000 mm, 47.3000 mm): Reference field of U6
+    @(40.0000 mm, 46.0000 mm): Reference field of R10
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(20.1200 mm, 58.8800 mm): Reference field of J11
+    @(20.1000 mm, 58.8000 mm): PCB text 'J11 PWR IN' on F.Silkscreen
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(39.9000 mm, 51.8900 mm): Reference field of J1
+    @(39.0000 mm, 51.8100 mm): Segment of U6 on F.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(155.6400 mm, 50.8000 mm): Footprint text of U3 (MISO)
+    @(154.3400 mm, 50.8000 mm): PTH pad 12 [ETH_MISO] of U3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(155.6400 mm, 53.3400 mm): Footprint text of U3 (RST)
+    @(154.3400 mm, 53.3400 mm): PTH pad 11 [ETH_RST] of U3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(141.0000 mm, 47.3000 mm): Reference field of U10
+    @(142.2500 mm, 47.0000 mm): Pad 1 [MPG_Z_B_IN] of R24 on F.Cu
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(155.6400 mm, 55.8800 mm): Footprint text of U3 (NC)
+    @(154.3400 mm, 55.8800 mm): PTH pad 10 [unconnected-(U3-NC-Pad10)] of U3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(155.6400 mm, 58.4200 mm): Footprint text of U3 (3V3)
+    @(154.3400 mm, 58.4200 mm): PTH pad 9 [+3V3] of U3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(155.6400 mm, 60.9600 mm): Footprint text of U3 (3V3)
+    @(154.3400 mm, 60.9600 mm): PTH pad 8 [+3V3] of U3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(155.6400 mm, 63.5000 mm): Footprint text of U3 (GND)
+    @(154.3400 mm, 63.5000 mm): PTH pad 7 [GND] of U3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(173.3600 mm, 50.8000 mm): Footprint text of U3 (INT)
+    @(174.6600 mm, 50.8000 mm): PTH pad 6 [ETH_INT] of U3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(173.3600 mm, 53.3400 mm): Footprint text of U3 (CS)
+    @(174.6600 mm, 53.3400 mm): PTH pad 5 [ETH_CS] of U3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(173.3600 mm, 63.5000 mm): Footprint text of U3 (GND)
+    @(174.6600 mm, 63.5000 mm): PTH pad 1 [GND] of U3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(173.3600 mm, 55.8800 mm): Footprint text of U3 (SCLK)
+    @(174.6600 mm, 55.8800 mm): PTH pad 4 [ETH_SCLK] of U3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(173.3600 mm, 58.4200 mm): Footprint text of U3 (MOSI)
+    @(174.6600 mm, 58.4200 mm): PTH pad 3 [ETH_MOSI] of U3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(173.3600 mm, 60.9600 mm): Footprint text of U3 (GND)
+    @(174.6600 mm, 60.9600 mm): PTH pad 2 [GND] of U3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(57.9000 mm, 51.8900 mm): Reference field of J2
+    @(59.2500 mm, 51.1500 mm): Pad 4 [ESTOP_5V_OUT] of U7 on F.Cu
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(75.9000 mm, 51.8900 mm): Reference field of J3
+    @(77.2500 mm, 51.1500 mm): Pad 4 [AUX1] of U8 on F.Cu
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(144.0000 mm, 60.0900 mm): PCB text 'J5  A: MPG Z  B: VFD RS-485' on B.Silkscreen
+    @(126.0000 mm, 60.0900 mm): PCB text 'J4  A: MPG X  B: MPG Y' on B.Silkscreen
+[silk_overlap]: Silkscreen clearance
+    Rule: board setup constraints silk; warning
+    @(39.9000 mm, 60.0900 mm): PCB text 'J1  A: X LIMITS  B: Y LIMITS' on B.Silkscreen
+    @(57.9000 mm, 60.0900 mm): PCB text 'J2  A: Z LIMITS  B: E-STOP' on B.Silkscreen
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(57.9000 mm, 61.8900 mm): PCB text 'A 1-4: 3V3 LIM- LIM+ GND' on B.Silkscreen
+    @(64.4700 mm, 60.2200 mm): PTH pad SH [GND] of J2
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(57.9000 mm, 60.0900 mm): PCB text 'J2  A: Z LIMITS  B: E-STOP' on B.Silkscreen
+    @(64.4700 mm, 60.2200 mm): PTH pad SH [GND] of J2
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(75.9000 mm, 61.8900 mm): PCB text 'A 1-4: 5V GND D1 D2' on B.Silkscreen
+    @(69.3300 mm, 60.2200 mm): PTH pad SH [GND] of J3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(75.9000 mm, 60.0900 mm): PCB text 'J3  A: PROBE  B: AUX' on B.Silkscreen
+    @(69.3300 mm, 60.2200 mm): PTH pad SH [GND] of J3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(75.9000 mm, 61.8900 mm): PCB text 'A 1-4: 5V GND D1 D2' on B.Silkscreen
+    @(82.4700 mm, 60.2200 mm): PTH pad SH [GND] of J3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(126.0000 mm, 61.8900 mm): PCB text 'A 1-4: 3V3 A B GND' on B.Silkscreen
+    @(119.4300 mm, 60.2200 mm): PTH pad SH [GND] of J4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(126.0000 mm, 60.0900 mm): PCB text 'J4  A: MPG X  B: MPG Y' on B.Silkscreen
+    @(119.4300 mm, 60.2200 mm): PTH pad SH [GND] of J4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(75.9000 mm, 60.0900 mm): PCB text 'J3  A: PROBE  B: AUX' on B.Silkscreen
+    @(82.4700 mm, 60.2200 mm): PTH pad SH [GND] of J3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(144.0000 mm, 61.8900 mm): PCB text 'A 1-4: 3V3 A B GND' on B.Silkscreen
+    @(137.4300 mm, 60.2200 mm): PTH pad SH [GND] of J5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(144.0000 mm, 60.0900 mm): PCB text 'J5  A: MPG Z  B: VFD RS-485' on B.Silkscreen
+    @(137.4300 mm, 60.2200 mm): PTH pad SH [GND] of J5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(126.0000 mm, 60.0900 mm): PCB text 'J4  A: MPG X  B: MPG Y' on B.Silkscreen
+    @(132.5700 mm, 60.2200 mm): PTH pad SH [GND] of J4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(144.0000 mm, 60.0900 mm): PCB text 'J5  A: MPG Z  B: VFD RS-485' on B.Silkscreen
+    @(132.5700 mm, 60.2200 mm): PTH pad SH [GND] of J4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(144.0000 mm, 61.8900 mm): PCB text 'A 1-4: 3V3 A B GND' on B.Silkscreen
+    @(150.5700 mm, 60.2200 mm): PTH pad SH [GND] of J5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(144.0000 mm, 60.0900 mm): PCB text 'J5  A: MPG Z  B: VFD RS-485' on B.Silkscreen
+    @(150.5700 mm, 60.2200 mm): PTH pad SH [GND] of J5
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(144.0000 mm, 60.0900 mm): PCB text 'J5  A: MPG Z  B: VFD RS-485' on B.Silkscreen
+    @(154.3400 mm, 60.9600 mm): PTH pad 8 [+3V3] of U3
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(126.0000 mm, 61.8900 mm): PCB text 'A 1-4: 3V3 A B GND' on B.Silkscreen
+    @(132.5700 mm, 60.2200 mm): PTH pad SH [GND] of J4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(39.9000 mm, 61.8900 mm): PCB text 'A 1-4: 3V3 LIM- LIM+ GND' on B.Silkscreen
+    @(46.4700 mm, 60.2200 mm): PTH pad SH [GND] of J1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(39.9000 mm, 60.0900 mm): PCB text 'J1  A: X LIMITS  B: Y LIMITS' on B.Silkscreen
+    @(46.4700 mm, 60.2200 mm): PTH pad SH [GND] of J1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(39.9000 mm, 61.8900 mm): PCB text 'A 1-4: 3V3 LIM- LIM+ GND' on B.Silkscreen
+    @(33.3300 mm, 60.2200 mm): PTH pad SH [GND] of J1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(39.9000 mm, 60.0900 mm): PCB text 'J1  A: X LIMITS  B: Y LIMITS' on B.Silkscreen
+    @(33.3300 mm, 60.2200 mm): PTH pad SH [GND] of J1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(57.9000 mm, 61.8900 mm): PCB text 'A 1-4: 3V3 LIM- LIM+ GND' on B.Silkscreen
+    @(51.3300 mm, 60.2200 mm): PTH pad SH [GND] of J2
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(57.9000 mm, 60.0900 mm): PCB text 'J2  A: Z LIMITS  B: E-STOP' on B.Silkscreen
+    @(51.3300 mm, 60.2200 mm): PTH pad SH [GND] of J2
+
+** Found 0 unconnected pads **
+
+** Found 0 Footprint errors **
+
+** Ignored checks **
+    - Footprint has no courtyard defined
+    - Track endpoint not centered on via
+    - Tuning profile track geometries
+    - Footprint doesn't match symbol's footprint filters
+    - Footprint component type doesn't match footprint pads
+
+** End of Report **
