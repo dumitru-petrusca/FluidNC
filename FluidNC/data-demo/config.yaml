@@ -55,7 +55,6 @@ w5500:
 #   scl_pin: gpio.21
 
 #oled:
-#  type: "SH1106"
 #  width: 128
 #  height: 64
 #  i2c_num: 0
