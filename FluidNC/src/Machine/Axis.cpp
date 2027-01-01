@@ -3,6 +3,8 @@
 #include "MachineConfig.h"  // config
 
 #include <cstring>
+#include <cstdlib>
+#include <algorithm>
 
 namespace Machine {
     void Axis::group(Configuration::HandlerBase& handler) {
@@ -55,6 +57,15 @@ namespace Machine {
         // enabled to hold position.
         handler.item("idle_disable", _idleDisable);
 
+        // @config resonance_bands_hz
+        // @default (none)
+        // @tuning per-machine
+        // Step-rate bands (steps/s) where this axis resonates, as lo-hi pairs separated by
+        // spaces or commas, e.g. "132-149 1380-1620". Handwheel (MPG) motion never cruises
+        // inside a band; it jumps across. Hz = feed_mm_per_min / 60 * steps_per_mm, so the
+        // bands stay valid if steps_per_mm changes without changing the driver microstepping.
+        handler.item("resonance_bands_hz", _resonanceBandsHz);
+
         handler.section("homing", _homing);
         handler.section("mpg", _mpg);
 
@@ -73,6 +84,57 @@ namespace Machine {
         if (_motors[0] == nullptr) {
             _motors[0] = new Machine::Motor(_axis, 0);
         }
+        parseResonanceBands();
+    }
+
+    // "132-149 1380-1620" (spaces and/or commas) -> sorted, merged bands
+    void Axis::parseResonanceBands() {
+        _resonanceBands.clear();
+        const std::string& s = _resonanceBandsHz;
+        auto isSep = [](char c) { return c == ' ' || c == ',' || c == '\t'; };
+        size_t i = 0;
+        while (i < s.size()) {
+            while (i < s.size() && isSep(s[i])) {
+                ++i;
+            }
+            size_t start = i;
+            while (i < s.size() && !isSep(s[i])) {
+                ++i;
+            }
+            if (start == i) {
+                break;
+            }
+            const std::string token = s.substr(start, i - start);
+            const char*       str   = token.c_str();
+            char*             end   = nullptr;
+            const float       lo    = std::strtof(str, &end);
+            float             hi    = 0;
+            bool              ok    = end != str && *end == '-';
+            if (ok) {
+                const char* hiStr = end + 1;
+                hi                = std::strtof(hiStr, &end);
+                ok                = end != hiStr && *end == '\0' && lo > 0 && hi > lo;
+            }
+            if (!ok) {
+                log_config_error("Axis " << Axes::axisName(_axis) << " resonance_bands_hz: bad band '" << token
+                                         << "' (use lo-hi in steps/s, e.g. 132-149)");
+                continue;
+            }
+            _resonanceBands.push_back({ lo, hi });
+        }
+        std::sort(_resonanceBands.begin(), _resonanceBands.end(), [](const ResonanceBand& a, const ResonanceBand& b) {
+            return a.loHz < b.loHz;
+        });
+        // Merge overlapping or touching bands so a band edge is never inside another band
+        std::vector<ResonanceBand> merged;
+        for (const auto& band : _resonanceBands) {
+            if (!merged.empty() && band.loHz <= merged.back().hiHz) {
+                merged.back().hiHz = std::max(merged.back().hiHz, band.hiHz);
+            } else {
+                merged.push_back(band);
+            }
+        }
+        _resonanceBands = std::move(merged);
     }
 
     double Axis::maxStepRate() const {

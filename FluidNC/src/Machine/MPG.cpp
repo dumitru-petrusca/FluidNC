@@ -55,16 +55,18 @@ namespace Machine {
         // Initialize Bresenham parameters
         _maxStepRate            = Float::fromDouble(_axis->maxStepRate() / F);                          // step/ms
 
-        // EXPERIMENTAL, hardcoded: X axis resonance measured at 16.85 +/- 1 mm/min
-        if (_axisNum == X_AXIS) {
-            constexpr double centerMmPerMin = 16.85;
-            constexpr double halfWidth      = 1.0;
-            const double     stepsPerMsPer  = _axis->_stepsPerMm / 60.0 / F;  // (mm/min) -> step/ms
-            _resonanceLo                    = Float::fromDouble((centerMmPerMin - halfWidth) * stepsPerMsPer);
-            _resonanceHi                    = Float::fromDouble((centerMmPerMin + halfWidth) * stepsPerMsPer);
-            _hasResonanceBand               = _resonanceHi > _resonanceLo;
-            log_info("  Resonance skip (step/ms): " << _resonanceLo.toDouble() << " - " << _resonanceHi.toDouble() << " ("
-                                                  << (centerMmPerMin - halfWidth) << " - " << (centerMmPerMin + halfWidth) << " mm/min)");
+        // Resonance bands from axes/<a>/resonance_bands_hz (Hz = steps/s = step/ms x 1000)
+        _bandCount = 0;
+        for (const auto& band : _axis->_resonanceBands) {
+            if (_bandCount == MAX_RESONANCE_BANDS) {
+                log_warn("  MPG uses only the first " << MAX_RESONANCE_BANDS << " resonance bands");
+                break;
+            }
+            _bandLo[_bandCount] = Float::fromDouble(band.loHz / F);
+            _bandHi[_bandCount] = Float::fromDouble(band.hiHz / F);
+            log_info("  Resonance skip: " << band.loHz << "-" << band.hiHz << " Hz (" << (band.loHz * 60.0 / _axis->_stepsPerMm) << "-"
+                                          << (band.hiHz * 60.0 / _axis->_stepsPerMm) << " mm/min)");
+            ++_bandCount;
         }
         const auto acceleration = Float::fromDouble(_axis->_acceleration * axis->_stepsPerMm / F / F);  // (mm/ms^2) * (step/mm) = step/ms^2
         // Q19.12 resolution is 1/4096: tiny values round to 0 and would divide by zero below or never move
@@ -202,11 +204,17 @@ namespace Machine {
             }
         }
 
-        // EXPERIMENTAL resonance skip: never run inside the band, jump across it
-        // (to the top edge while accelerating, the bottom edge while decelerating).
-        // A steady demand inside the band alternates between the edges.
-        if (_hasResonanceBand && _currentStepRate > _resonanceLo && _currentStepRate < _resonanceHi) {
-            _currentStepRate = accelerating ? _resonanceHi : _resonanceLo;
+        // Resonance skip: never run inside a band, jump across it (to the top edge
+        // while accelerating, the bottom edge while decelerating); a steady demand
+        // inside a band alternates between its edges.  Bands are sorted and don't
+        // touch, so an edge is never inside another band.  This only helps while
+        // the axis moves continuously; at very slow wheel speeds the step pulses
+        // simply follow the wheel counts.
+        for (int i = 0; i < _bandCount; i++) {
+            if (_currentStepRate > _bandLo[i] && _currentStepRate < _bandHi[i]) {
+                _currentStepRate = accelerating ? _bandHi[i] : _bandLo[i];
+                break;
+            }
         }
 
         // Emit steps using Bresenham algorithm

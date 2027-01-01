@@ -52,10 +52,11 @@ namespace Machine {
         Float _maxError          = 0;
         int8_t _motionDir        = 0;  // direction of the last step while moving (+1/-1), 0 when stopped
 
-        // EXPERIMENTAL resonance band to skip, in step/ms (hardcoded for X in init())
-        bool  _hasResonanceBand = false;
-        Float _resonanceLo      = 0;
-        Float _resonanceHi      = 0;
+        // Resonance bands to skip, in step/ms (from the axis's resonance_bands_hz)
+        static constexpr int MAX_RESONANCE_BANDS = 8;
+        int                  _bandCount          = 0;
+        Float                _bandLo[MAX_RESONANCE_BANDS];
+        Float                _bandHi[MAX_RESONANCE_BANDS];
 
         // Soft limits, in axis steps (valid while MPG mode is on)
         bool    _softLimited = false;

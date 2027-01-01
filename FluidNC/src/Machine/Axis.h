@@ -10,6 +10,9 @@
 #include "Homing.h"
 #include "MPG.h"
 
+#include <string>
+#include <vector>
+
 namespace MotorDrivers {
     class MotorDriver;
 }
@@ -41,6 +44,15 @@ namespace Machine {
         bool  _softLimits   = false;
         bool  _idleDisable  = true;
 
+        // Step-rate bands where this axis resonates (steps/s), parsed from
+        // resonance_bands_hz; sorted by loHz, non-overlapping, non-touching.
+        struct ResonanceBand {
+            float loHz;
+            float hiHz;
+        };
+        std::string                _resonanceBandsHz;
+        std::vector<ResonanceBand> _resonanceBands;
+
         // Configuration system helpers:
         void group(Configuration::HandlerBase& handler) override;
         void afterParse() override;
@@ -60,5 +72,8 @@ namespace Machine {
         axis_t getAxisNum();
 
         ~Axis();
+
+    private:
+        void parseResonanceBands();
     };
 }
