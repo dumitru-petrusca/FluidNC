@@ -60,8 +60,8 @@ namespace Machine {
         // @config resonance_bands_mm_per_min
         // @default (none)
         // @tuning per-machine
-        // Feed-rate bands (mm/min) where this axis resonates, as mean+-range separated by
-        // spaces or commas, e.g. "16.85+-1 190+-10" (lo-hi such as "15.85-17.85" also
+        // Feed-rate bands (mm/min) where this axis resonates, as mean+-range (or mean±range)
+        // separated by spaces or commas, e.g. "16.85+-1 190+-10" (lo-hi such as "15.85-17.85" also
         // works). Handwheel (MPG) motion never cruises inside a band; it jumps across.
         // Resonance follows motor speed, so the bands stay valid when the driver
         // microstepping (and steps_per_mm) changes.
@@ -111,7 +111,9 @@ namespace Machine {
             const float       first = std::strtof(str, &end);
             float             lo = 0, hi = 0;
             bool              ok = false;
-            if (end != str && end[0] == '+' && end[1] == '-') {  // center+-range
+            const bool        plusMinus = end != str && ((end[0] == '+' && end[1] == '-') ||                     // +-
+                                                  (uint8_t(end[0]) == 0xC2 && uint8_t(end[1]) == 0xB1));  // ± (UTF-8)
+            if (plusMinus) {  // center+-range
                 const char* rStr  = end + 2;
                 const float range = std::strtof(rStr, &end);
                 lo                = first - range;
