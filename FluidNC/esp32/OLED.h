@@ -98,12 +98,11 @@ public:
 
     // Configurable
 
-    uint8_t     _address = 0x3c;
+    uint8_t _address = 0x3c;
     int32_t _width   = 64;
     int32_t _height  = 48;
-    bool        _flip    = true;
-    bool        _mirror  = false;
-    std::string _type    = "SSD1306";
+    bool    _flip    = true;
+    bool    _mirror  = false;
 
     // Channel method overrides
     size_t write(uint8_t data) override;
@@ -170,12 +169,6 @@ public:
         // Mirrors the displayed content horizontally. Depends on how the panel is physically
         // mounted.
         handler.item("mirror", _mirror);
-
-        // @config type
-        // @default SSD1306
-        // @tuning per-machine
-        // OLED controller chip: SSD1306 or SH1106.
-        handler.item("type", _type);
 
         // @config radio_delay_ms
         // @default 0
