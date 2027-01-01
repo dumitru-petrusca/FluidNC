@@ -537,7 +537,8 @@ void report_realtime_status(Channel& channel) {
     if (config->_reportInches) {
         rate /= MM_PER_INCH;
     }
-    msg << "|FS:" << setprecision(0) << rate << "," << sys.spindle_speed();
+    // Handwheel feed gets 2 decimals so slow speeds (e.g. resonance hunting) are readable
+    msg << "|FS:" << setprecision(sys.mpg_mode() ? 2 : 0) << rate << "," << sys.spindle_speed();
 
     if (config->_synchro->exists()) {
         msg << "|RPM:" << setprecision(1) << config->_synchro->spindle_rpm();

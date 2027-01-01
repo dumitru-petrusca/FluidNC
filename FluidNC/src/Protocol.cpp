@@ -11,6 +11,7 @@
 #include "Event.h"
 
 #include <climits>      // UINT_MAX
+#include <cmath>        // std::sqrt
 #include <string_view>  // std::string_view (single-block line preview)
 
 #include "Machine/MachineConfig.h"
@@ -487,6 +488,56 @@ static constexpr TickType_t MPG_QUIET_TICKS = pdMS_TO_TICKS(500);
 static TickType_t           lastLineTick    = 0;
 static bool                 mpgWasMoving    = false;
 
+// Measured handwheel feed for status reports: the distance the steps actually
+// made over the last ~500 ms (sampled every 50 ms from the main loop).  The
+// ramp's internal rate is bursty at slow speeds; this is what the motor does.
+static constexpr int        MPG_RATE_SAMPLES = 11;  // 10 intervals x 50 ms
+static constexpr TickType_t MPG_RATE_PERIOD  = pdMS_TO_TICKS(50);
+static TickType_t           mpgSampleTick[MPG_RATE_SAMPLES];
+static int32_t              mpgSampleSteps[MPG_RATE_SAMPLES][MAX_N_AXIS];
+static int                  mpgSampleHead  = 0;
+static int                  mpgSampleCount = 0;
+static volatile float       mpgFeedRate    = 0;  // mm/min
+
+static void reset_mpg_feed_rate() {
+    mpgSampleHead  = 0;
+    mpgSampleCount = 0;
+    mpgFeedRate    = 0;
+}
+
+static void sample_mpg_feed_rate() {
+    const TickType_t now = xTaskGetTickCount();
+    if (mpgSampleCount && (now - mpgSampleTick[(mpgSampleHead + MPG_RATE_SAMPLES - 1) % MPG_RATE_SAMPLES]) < MPG_RATE_PERIOD) {
+        return;
+    }
+    const int slot      = mpgSampleHead;
+    mpgSampleTick[slot] = now;
+    for (axis_t axis = X_AXIS; axis < Axes::_numberAxis; axis++) {
+        mpgSampleSteps[slot][axis] = Stepping::getSteps(axis);
+    }
+    mpgSampleHead = (slot + 1) % MPG_RATE_SAMPLES;
+    if (mpgSampleCount < MPG_RATE_SAMPLES) {
+        mpgSampleCount++;
+    }
+    const int  oldest = mpgSampleCount < MPG_RATE_SAMPLES ? 0 : mpgSampleHead;
+    const auto dtMs   = float(now - mpgSampleTick[oldest]) * portTICK_PERIOD_MS;
+    if (dtMs <= 0) {
+        mpgFeedRate = 0;
+        return;
+    }
+    float sumSq = 0;
+    for (axis_t axis = X_AXIS; axis < Axes::_numberAxis; axis++) {
+        const float steps     = float(mpgSampleSteps[slot][axis] - mpgSampleSteps[oldest][axis]);
+        const float mmPerMin  = steps / Axes::_axis[axis]->_stepsPerMm * 60000.0f / dtMs;
+        sumSq                += mmPerMin * mmPerMin;
+    }
+    mpgFeedRate = std::sqrt(sumSq);
+}
+
+float protocol_mpg_feed_rate() {
+    return sys.mpg_mode() ? mpgFeedRate : 0.0f;
+}
+
 // The motors are not enabled here: update_mpg_mode() enables them on the first
 // wheel movement and lets idle disable turn them off again (see handle_mpgs()).
 static void enter_mpg_mode() {
@@ -494,6 +545,7 @@ static void enter_mpg_mode() {
         uint32_t   max_step_rate = Axes::compute_max_step_rate();
         const auto period        = static_cast<uint64_t>(Stepping::fStepperTimer / float(max_step_rate));
         Axes::reset_mpgs();
+        reset_mpg_feed_rate();
         mpgWasMoving   = false;
         Axes::disabled = true;  // the enable state may be unknown (e.g. after boot): force an explicit enable on the first movement
         Stepper::mpg_isr_stopped = false;
@@ -554,6 +606,7 @@ static void update_mpg_mode() {
         return;
     }
     enter_mpg_mode();
+    sample_mpg_feed_rate();
 
     // Enable the motors when a wheel starts moving (the step ISR holds the
     // steps until then), and schedule idle disable when the wheels stop.

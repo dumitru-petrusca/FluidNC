@@ -47,6 +47,9 @@ void protocol_cancel_disable_steppers();
 
 void protocol_do_motion_cancel();
 
+// Measured handwheel feed in mm/min (0 when not in MPG mode)
+float protocol_mpg_feed_rate();
+
 extern volatile bool rtCycleStop;
 
 extern volatile bool runLimitLoop;

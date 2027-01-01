@@ -254,14 +254,15 @@ static bool motionState() {
     if (state_is(State::Cycle) || state_is(State::Homing) || state_is(State::Jog)) {
         return true;
     }
-    // Handwheel motion happens in Idle/Hold: report while the wheels move,
-    // plus a short tail so the final position goes out after they stop.
+    // Handwheel motion happens in Idle/Hold: report while the wheels move, plus
+    // a tail so the final position and the measured feed decaying to 0 go out
+    // (the feed is averaged over ~500 ms).
     static TickType_t lastMpgMotion = 0;
     if (sys.mpg_mode() && Machine::Axes::mpgs_moving()) {
         lastMpgMotion = xTaskGetTickCount();
         return true;
     }
-    return lastMpgMotion != 0 && (xTaskGetTickCount() - lastMpgMotion) < pdMS_TO_TICKS(300);
+    return lastMpgMotion != 0 && (xTaskGetTickCount() - lastMpgMotion) < pdMS_TO_TICKS(700);
 }
 
 void Channel::autoReportGCodeState() {

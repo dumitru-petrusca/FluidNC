@@ -803,6 +803,9 @@ void Stepper::prep_buffer() {
 // in the segment buffer. It will always be behind by up to the number of segment blocks (-1)
 // divided by the ACCELERATION TICKS PER SECOND in seconds.
 float Stepper::get_realtime_rate() {
+    if (sys.mpg_mode()) {
+        return protocol_mpg_feed_rate();  // handwheel motion (Idle, or Hold during M0)
+    }
     switch (sys.state()) {
         case State::Cycle:
         case State::Homing:
