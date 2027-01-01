@@ -250,10 +250,10 @@ int32_t Channel::setReportInterval(int32_t ms) {
     _lastTool       = 255;  // Force GCodeState report
     return getReportInterval();
 }
+// Real motion, used to throttle $G change reports (not periodic status reports)
 static bool motionState() {
-    //TODO-dp
-//    return sys.mpg_mode || state_is(State::Cycle) || state_is(State::Homing) || state_is(State::Jog);
-    return true;
+    return state_is(State::Cycle) || state_is(State::Homing) || state_is(State::Jog) ||
+           (sys.mpg_mode() && Machine::Axes::mpgs_moving());
 }
 
 void Channel::autoReportGCodeState() {
@@ -279,9 +279,10 @@ void Channel::autoReportGCodeState() {
 void Channel::autoReport() {
     if (_reportInterval) {
         const char* stateName = state_name();
+        // Periodic status reports always go out at the report interval, moving or
+        // idle (handwheel moves happen in Idle, and clients rely on a steady stream).
         if (_reportOvr || _reportWco || _reportState || _lastPinString != report_pin_string ||
-            ((motionState() || _report_when_idle) && (int32_t(xTaskGetTickCount()) - _nextReportTime) >= 0) ||
-            (_lastJobActive != Job::active())) {
+            (int32_t(xTaskGetTickCount()) - _nextReportTime) >= 0 || (_lastJobActive != Job::active())) {
             _reportState = false;
             _lastPinString = report_pin_string;
             _lastJobActive = Job::active();
