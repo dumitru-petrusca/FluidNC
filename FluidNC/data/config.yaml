@@ -100,8 +100,8 @@ axes:
     max_rate_mm_per_min: 4000
     acceleration_mm_per_sec2: 400
     max_travel_mm: 1000
-    # feeds (mm/min) where X resonates: lo-hi, several allowed, e.g. 15.85-17.85 180-200
-    resonance_bands_mm_per_min: 15.85-17.85
+    # feeds (mm/min) where X resonates: mean+-range, several allowed, e.g. 16.85+-1 190+-10
+    resonance_bands_mm_per_min: 16.85+-1
     homing:
       mpos_mm: 0.0
       positive_direction: false

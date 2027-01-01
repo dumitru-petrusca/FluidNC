@@ -60,10 +60,11 @@ namespace Machine {
         // @config resonance_bands_mm_per_min
         // @default (none)
         // @tuning per-machine
-        // Feed-rate bands (mm/min) where this axis resonates, as lo-hi pairs separated by
-        // spaces or commas, e.g. "15.85-17.85 180-200". Handwheel (MPG) motion never cruises
-        // inside a band; it jumps across. Resonance follows motor speed, so the bands stay
-        // valid when the driver microstepping (and steps_per_mm) changes.
+        // Feed-rate bands (mm/min) where this axis resonates, as mean+-range separated by
+        // spaces or commas, e.g. "16.85+-1 190+-10" (lo-hi such as "15.85-17.85" also
+        // works). Handwheel (MPG) motion never cruises inside a band; it jumps across.
+        // Resonance follows motor speed, so the bands stay valid when the driver
+        // microstepping (and steps_per_mm) changes.
         handler.item("resonance_bands_mm_per_min", _resonanceBandsMmPerMin);
 
         handler.section("homing", _homing);
@@ -87,7 +88,7 @@ namespace Machine {
         parseResonanceBands();
     }
 
-    // "15.85-17.85 180-200" (spaces and/or commas) -> sorted, merged bands
+    // "16.85+-1 190+-10" (or "lo-hi"; spaces and/or commas) -> sorted, merged bands
     void Axis::parseResonanceBands() {
         _resonanceBands.clear();
         const std::string& s = _resonanceBandsMmPerMin;
@@ -107,17 +108,24 @@ namespace Machine {
             const std::string token = s.substr(start, i - start);
             const char*       str   = token.c_str();
             char*             end   = nullptr;
-            const float       lo    = std::strtof(str, &end);
-            float             hi    = 0;
-            bool              ok    = end != str && *end == '-';
-            if (ok) {
+            const float       first = std::strtof(str, &end);
+            float             lo = 0, hi = 0;
+            bool              ok = false;
+            if (end != str && end[0] == '+' && end[1] == '-') {  // center+-range
+                const char* rStr  = end + 2;
+                const float range = std::strtof(rStr, &end);
+                lo                = first - range;
+                hi                = first + range;
+                ok                = end != rStr && *end == '\0' && range > 0 && lo > 0;
+            } else if (end != str && *end == '-') {  // lo-hi
                 const char* hiStr = end + 1;
+                lo                = first;
                 hi                = std::strtof(hiStr, &end);
                 ok                = end != hiStr && *end == '\0' && lo > 0 && hi > lo;
             }
             if (!ok) {
                 log_config_error("Axis " << Axes::axisName(_axis) << " resonance_bands_mm_per_min: bad band '" << token
-                                         << "' (use lo-hi in mm/min, e.g. 15.85-17.85)");
+                                         << "' (use mean+-range in mm/min, e.g. 16.85+-1)");
                 continue;
             }
             _resonanceBands.push_back({ lo, hi });
