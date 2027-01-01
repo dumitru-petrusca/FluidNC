@@ -51,6 +51,11 @@ namespace Machine {
         Float _error             = 0;
         Float _maxError          = 0;
 
+        // EXPERIMENTAL resonance band to skip, in step/ms (hardcoded for X in init())
+        bool  _hasResonanceBand = false;
+        Float _resonanceLo      = 0;
+        Float _resonanceHi      = 0;
+
         // Soft limits, in axis steps (valid while MPG mode is on)
         bool    _softLimited = false;
         int32_t _minSteps    = 0;

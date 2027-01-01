@@ -54,6 +54,18 @@ namespace Machine {
 
         // Initialize Bresenham parameters
         _maxStepRate            = Float::fromDouble(_axis->maxStepRate() / F);                          // step/ms
+
+        // EXPERIMENTAL, hardcoded: X axis resonance measured at 16.85 +/- 1 mm/min
+        if (_axisNum == X_AXIS) {
+            constexpr double centerMmPerMin = 16.85;
+            constexpr double halfWidth      = 1.0;
+            const double     stepsPerMsPer  = _axis->_stepsPerMm / 60.0 / F;  // (mm/min) -> step/ms
+            _resonanceLo                    = Float::fromDouble((centerMmPerMin - halfWidth) * stepsPerMsPer);
+            _resonanceHi                    = Float::fromDouble((centerMmPerMin + halfWidth) * stepsPerMsPer);
+            _hasResonanceBand               = _resonanceHi > _resonanceLo;
+            log_info("  Resonance skip (step/ms): " << _resonanceLo.toDouble() << " - " << _resonanceHi.toDouble() << " ("
+                                                  << (centerMmPerMin - halfWidth) << " - " << (centerMmPerMin + halfWidth) << " mm/min)");
+        }
         const auto acceleration = Float::fromDouble(_axis->_acceleration * axis->_stepsPerMm / F / F);  // (mm/ms^2) * (step/mm) = step/ms^2
         // Q19.12 resolution is 1/4096: tiny values round to 0 and would divide by zero below or never move
         if (_isrRate <= 0 || _maxStepRate <= 0 || acceleration <= 0 || acceleration / _isrRate <= 0) {
@@ -168,8 +180,9 @@ namespace Machine {
 
         // compute the number of steps required to ramp down from the current rate
         const auto rampDownStepCount = _oneOver2a * _currentStepRate * _currentStepRate;
+        const bool accelerating      = currentStepCount.abs() > rampDownStepCount;
         // accelerate or decelerate accordingly
-        if (currentStepCount.abs() > rampDownStepCount) {
+        if (accelerating) {
             _currentStepRate += _stepRateIncrement;  // accelerate
             if (_currentStepRate > _maxStepRate) {
                 _currentStepRate = _maxStepRate;
@@ -179,6 +192,13 @@ namespace Machine {
             if (_currentStepRate < 0) {
                 _currentStepRate = 0;
             }
+        }
+
+        // EXPERIMENTAL resonance skip: never run inside the band, jump across it
+        // (to the top edge while accelerating, the bottom edge while decelerating).
+        // A steady demand inside the band alternates between the edges.
+        if (_hasResonanceBand && _currentStepRate > _resonanceLo && _currentStepRate < _resonanceHi) {
+            _currentStepRate = accelerating ? _resonanceHi : _resonanceLo;
         }
 
         // Emit steps using Bresenham algorithm
