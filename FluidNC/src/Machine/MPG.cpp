@@ -55,17 +55,18 @@ namespace Machine {
         // Initialize Bresenham parameters
         _maxStepRate            = Float::fromDouble(_axis->maxStepRate() / F);                          // step/ms
 
-        // Resonance bands from axes/<a>/resonance_bands_hz (Hz = steps/s = step/ms x 1000)
-        _bandCount = 0;
+        // Resonance bands from axes/<a>/resonance_bands_mm_per_min, converted to step/ms
+        const double stepMsPerMmMin = _axis->_stepsPerMm / 60.0 / F;  // (mm/min) -> step/ms
+        _bandCount                  = 0;
         for (const auto& band : _axis->_resonanceBands) {
             if (_bandCount == MAX_RESONANCE_BANDS) {
                 log_warn("  MPG uses only the first " << MAX_RESONANCE_BANDS << " resonance bands");
                 break;
             }
-            _bandLo[_bandCount] = Float::fromDouble(band.loHz / F);
-            _bandHi[_bandCount] = Float::fromDouble(band.hiHz / F);
-            log_info("  Resonance skip: " << band.loHz << "-" << band.hiHz << " Hz (" << (band.loHz * 60.0 / _axis->_stepsPerMm) << "-"
-                                          << (band.hiHz * 60.0 / _axis->_stepsPerMm) << " mm/min)");
+            _bandLo[_bandCount] = Float::fromDouble(band.lo * stepMsPerMmMin);
+            _bandHi[_bandCount] = Float::fromDouble(band.hi * stepMsPerMmMin);
+            log_info("  Resonance skip: " << band.lo << "-" << band.hi << " mm/min (" << (band.lo * stepMsPerMmMin * F) << "-"
+                                          << (band.hi * stepMsPerMmMin * F) << " steps/s)");
             ++_bandCount;
         }
         const auto acceleration = Float::fromDouble(_axis->_acceleration * axis->_stepsPerMm / F / F);  // (mm/ms^2) * (step/mm) = step/ms^2

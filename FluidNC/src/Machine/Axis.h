@@ -44,13 +44,13 @@ namespace Machine {
         bool  _softLimits   = false;
         bool  _idleDisable  = true;
 
-        // Step-rate bands where this axis resonates (steps/s), parsed from
-        // resonance_bands_hz; sorted by loHz, non-overlapping, non-touching.
+        // Feed bands where this axis resonates (mm/min), parsed from
+        // resonance_bands_mm_per_min (mm/min); sorted by lo, non-overlapping, non-touching.
         struct ResonanceBand {
-            float loHz;
-            float hiHz;
+            float lo;
+            float hi;
         };
-        std::string                _resonanceBandsHz;
+        std::string                _resonanceBandsMmPerMin;
         std::vector<ResonanceBand> _resonanceBands;
 
         // Configuration system helpers:

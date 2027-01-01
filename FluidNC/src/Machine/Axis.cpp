@@ -57,14 +57,14 @@ namespace Machine {
         // enabled to hold position.
         handler.item("idle_disable", _idleDisable);
 
-        // @config resonance_bands_hz
+        // @config resonance_bands_mm_per_min
         // @default (none)
         // @tuning per-machine
-        // Step-rate bands (steps/s) where this axis resonates, as lo-hi pairs separated by
-        // spaces or commas, e.g. "132-149 1380-1620". Handwheel (MPG) motion never cruises
-        // inside a band; it jumps across. Hz = feed_mm_per_min / 60 * steps_per_mm, so the
-        // bands stay valid if steps_per_mm changes without changing the driver microstepping.
-        handler.item("resonance_bands_hz", _resonanceBandsHz);
+        // Feed-rate bands (mm/min) where this axis resonates, as lo-hi pairs separated by
+        // spaces or commas, e.g. "15.85-17.85 180-200". Handwheel (MPG) motion never cruises
+        // inside a band; it jumps across. Resonance follows motor speed, so the bands stay
+        // valid when the driver microstepping (and steps_per_mm) changes.
+        handler.item("resonance_bands_mm_per_min", _resonanceBandsMmPerMin);
 
         handler.section("homing", _homing);
         handler.section("mpg", _mpg);
@@ -87,10 +87,10 @@ namespace Machine {
         parseResonanceBands();
     }
 
-    // "132-149 1380-1620" (spaces and/or commas) -> sorted, merged bands
+    // "15.85-17.85 180-200" (spaces and/or commas) -> sorted, merged bands
     void Axis::parseResonanceBands() {
         _resonanceBands.clear();
-        const std::string& s = _resonanceBandsHz;
+        const std::string& s = _resonanceBandsMmPerMin;
         auto isSep = [](char c) { return c == ' ' || c == ',' || c == '\t'; };
         size_t i = 0;
         while (i < s.size()) {
@@ -116,20 +116,20 @@ namespace Machine {
                 ok                = end != hiStr && *end == '\0' && lo > 0 && hi > lo;
             }
             if (!ok) {
-                log_config_error("Axis " << Axes::axisName(_axis) << " resonance_bands_hz: bad band '" << token
-                                         << "' (use lo-hi in steps/s, e.g. 132-149)");
+                log_config_error("Axis " << Axes::axisName(_axis) << " resonance_bands_mm_per_min: bad band '" << token
+                                         << "' (use lo-hi in mm/min, e.g. 15.85-17.85)");
                 continue;
             }
             _resonanceBands.push_back({ lo, hi });
         }
         std::sort(_resonanceBands.begin(), _resonanceBands.end(), [](const ResonanceBand& a, const ResonanceBand& b) {
-            return a.loHz < b.loHz;
+            return a.lo < b.lo;
         });
         // Merge overlapping or touching bands so a band edge is never inside another band
         std::vector<ResonanceBand> merged;
         for (const auto& band : _resonanceBands) {
-            if (!merged.empty() && band.loHz <= merged.back().hiHz) {
-                merged.back().hiHz = std::max(merged.back().hiHz, band.hiHz);
+            if (!merged.empty() && band.lo <= merged.back().hi) {
+                merged.back().hi = std::max(merged.back().hi, band.hi);
             } else {
                 merged.push_back(band);
             }
