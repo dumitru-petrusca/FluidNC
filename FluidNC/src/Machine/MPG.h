@@ -50,6 +50,7 @@ namespace Machine {
         Float _oneOver2a         = 0;
         Float _error             = 0;
         Float _maxError          = 0;
+        int8_t _motionDir        = 0;  // direction of the last step while moving (+1/-1), 0 when stopped
 
         // EXPERIMENTAL resonance band to skip, in step/ms (hardcoded for X in init())
         bool  _hasResonanceBand = false;

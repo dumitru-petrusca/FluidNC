@@ -177,10 +177,18 @@ namespace Machine {
     int32_t IRAM_ATTR MPG::getStep() {
         // Snapshot the step count atomically to avoid race conditions
         const auto currentStepCount = getStepCount();
+        const auto wanted           = getStepDirection();  // direction the wheel asks for (+1, -1, 0)
+
+        // The wheel reversed while the axis is still moving: keep going the old
+        // way while decelerating, and reverse only from standstill.  The extra
+        // steps are added to the queue, so the axis comes back to the wheel's
+        // position.  (Taking the direction straight from the count's sign made
+        // a fast reversal an instant 2x-speed velocity jump.)
+        const bool reversing = _motionDir != 0 && wanted != 0 && wanted != _motionDir && _currentStepRate > 0;
 
         // compute the number of steps required to ramp down from the current rate
         const auto rampDownStepCount = _oneOver2a * _currentStepRate * _currentStepRate;
-        const bool accelerating      = currentStepCount.abs() > rampDownStepCount;
+        const bool accelerating      = !reversing && currentStepCount.abs() > rampDownStepCount;
         // accelerate or decelerate accordingly
         if (accelerating) {
             _currentStepRate += _stepRateIncrement;  // accelerate
@@ -203,23 +211,28 @@ namespace Machine {
 
         // Emit steps using Bresenham algorithm
         _error += _currentStepRate * 2;  // advance the Bresenham algorithm
-        const auto direction = getStepDirection();
+        const Float direction = reversing ? Float(_motionDir) : wanted;
         if (direction != 0 && limitBlocks(direction)) {
             // A switch tripped while steps were still queued: drop them and stop here.
             portENTER_CRITICAL_ISR(&MUX);
             _stepCount = 0;
             portEXIT_CRITICAL_ISR(&MUX);
             _currentStepRate = 0;
+            _motionDir       = 0;
             return 0;
         }
         if (direction != 0) {            // there is a step to make
             if (_error > 0) {            // are we allowed to make the step now?
                 _error -= _isrRate * 2;  // deduct the "cost" of the step
                 incrementStepCount(-direction);
+                _motionDir = int8_t(direction.toInt());
                 return direction.toInt();
             }
         } else if (_error > _maxError) {
             _error = _maxError;  // cap the error
+        }
+        if (_currentStepRate <= 0) {
+            _motionDir = 0;  // stopped: the next move may start in either direction
         }
         return 0;
     }
@@ -264,6 +277,7 @@ namespace Machine {
         _currentStepRate = 0;
         _error           = -_isrRate;
         _stopping        = false;
+        _motionDir       = 0;
         portEXIT_CRITICAL(&MUX);
 
         _softLimited = _axis->_softLimits;
